@@ -1,0 +1,202 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { ArrowLeftRight, ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Cpu, FlaskConical, List, Menu, Moon, Network, Sun, X } from '@lucide/vue'
+import { cacheLesson, lessons, localizeLesson, memoryLesson, tcpLesson } from '@/curriculum'
+import { useCourseProgress } from '@/curriculum/progress'
+import { useI18n } from '@/composables/useI18n'
+import { useTheme } from '@/composables/useTheme'
+import { getLessonMarkdown } from '@/content/lessonMarkdown'
+import { renderLesson } from '@/content/renderLesson'
+import { defaultLocale, localizedPath, localeCodes, locales, resolveLocalePath, type Locale } from '@/i18n/locale'
+import { localizeQuiz } from '@/questions/quizzes'
+import { localizeReflection, reflectionQuestions } from '@/questions/reflections'
+import CommandPalette from '@/components/CommandPalette.vue'
+import CourseNavigation from '@/components/CourseNavigation.vue'
+import MiniQuiz from '@/components/MiniQuiz.vue'
+import CacheCoherenceLab from '@/widgets/architecture/CacheCoherenceLab.vue'
+import MemoryHierarchyLab from '@/widgets/architecture/MemoryHierarchyLab.vue'
+import { memoryLayers } from '@/widgets/architecture/memoryHierarchy'
+import TcpHandshakeLab from '@/widgets/network/TcpHandshakeLab.vue'
+
+const { locale, t } = useI18n()
+const { pathname } = resolveLocalePath(location.pathname)
+const localizedLessons = lessons.map(item => localizeLesson(item, locale))
+const lessonLinks = new Map(lessons.map(item => [item.path, localizedPath(item.path, locale)]))
+lessonLinks.set('/', localizedPath('/', locale))
+const courseContent = lessons.map((original, index) => {
+  const item = localizedLessons[index]!
+  const url = new URL(item.path, location.origin)
+  const markdown = getLessonMarkdown(item.content, locale)
+  const sections = markdown.locale === locale ? item.sections : original.sections
+  const { html, sectionText } = renderLesson(markdown.text, sections, url, lessonLinks)
+  if (item.id === memoryLesson.id) {
+    sectionText.set('hierarchy', Object.values(memoryLayers).map(layer => `${layer.title} ${layer.purpose} ${layer.access}`).join(' '))
+  }
+  const quizzes = item.quizIds.map(id => ({ id, ...localizeQuiz(id, locale) }))
+  const reflectionSection = item.sections.find(section => section.id === 'reflection')
+  const reflections = item.reflectionIds.flatMap(id => localizeReflection(reflectionQuestions[id], locale))
+    .map(part => ({ ...renderLesson(part.text, [], url, lessonLinks), locale: part.locale }))
+
+  if (reflectionSection && reflections.length) {
+    sectionText.set(reflectionSection.id, reflections.map(part => part.text).join(' '))
+  }
+  if (quizzes.length) sectionText.set('quiz', quizzes.map(({ question }) => question).join(' '))
+
+  return { ...item, html, markdownLocale: markdown.locale, sectionText, quizzes, reflectionSection, reflections }
+})
+const homeLesson = localizeLesson(tcpLesson, locale)
+const lesson = courseContent.find(item => item.path === (pathname === '/' ? homeLesson.path : localizedPath(pathname, locale)))
+const { dark, toggleTheme, accent, accentOptions } = useTheme()
+const { completedIds, toggle } = useCourseProgress()
+const complete = computed(() => lesson !== undefined && completedIds.value.includes(lesson.id))
+const drawer = ref<HTMLDialogElement>()
+const drawerTrigger = ref<HTMLButtonElement>()
+const drawerOpen = ref(false)
+const mobile = matchMedia('(max-width: 899px)')
+const activeSection = ref(location.hash.slice(1) || 'overview')
+
+if (lesson) document.title = `${lesson.title} · NetSys Lab`
+
+function switchLanguage(event: Event) {
+  const nextLocale = (event.currentTarget as HTMLSelectElement).value as Locale
+  const destination = new URL(location.href)
+  destination.pathname = localizedPath(pathname, nextLocale)
+  location.assign(destination)
+}
+
+function updateActiveSection() {
+  activeSection.value = location.hash.slice(1) || 'overview'
+}
+
+function openDrawer() {
+  drawer.value?.showModal()
+  drawerOpen.value = true
+}
+
+function restoreDrawerFocus() {
+  drawerOpen.value = false
+  if (mobile.matches) drawerTrigger.value?.focus()
+}
+
+function closeDrawerOnDesktop(event: MediaQueryListEvent) {
+  if (!event.matches) drawer.value?.close()
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', updateActiveSection)
+  mobile.addEventListener('change', closeDrawerOnDesktop)
+})
+onUnmounted(() => {
+  window.removeEventListener('hashchange', updateActiveSection)
+  mobile.removeEventListener('change', closeDrawerOnDesktop)
+})
+</script>
+
+<template>
+  <a class="skip-link" href="#main-content">{{ t('skipToContent') }}</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <button ref="drawerTrigger" type="button" class="icon-button menu-toggle" :aria-label="t('openNavigation')"
+          :aria-expanded="drawerOpen" aria-controls="course-drawer" aria-haspopup="dialog" @click="openDrawer">
+          <Menu :size="21" aria-hidden="true" />
+        </button>
+        <a class="brand" :href="localizedPath('/', locale)" aria-label="NetSys Lab">
+          <span class="brand-icon"><ArrowLeftRight :size="18" :stroke-width="2.5" aria-hidden="true" /></span>
+          <span class="brand-name">NetSys<span class="brand-suffix"> Lab</span></span>
+        </a>
+      </div>
+      <nav v-if="lesson" class="breadcrumbs" :aria-label="t('coursePath')">
+        <span :lang="lesson.copyLocale">{{ lesson.category }}</span><ChevronRight :size="13" />
+        <span :lang="lesson.copyLocale">{{ lesson.chapter }}</span>
+        <ChevronRight :size="13" /><strong :lang="lesson.copyLocale">{{ lesson.title }}</strong>
+      </nav>
+      <div class="header-actions">
+        <CommandPalette v-if="lesson" :lessons="courseContent" :current-lesson-id="lesson.id" />
+        <div class="language-picker">
+          <select :value="locale" :aria-label="t('language')" @change="switchLanguage">
+            <option v-for="code in localeCodes" :key="code" :value="code" :lang="code">{{ locales[code].label }}</option>
+          </select>
+          <ChevronDown :size="13" aria-hidden="true" />
+        </div>
+        <div class="accent-picker">
+          <span class="accent-swatch" aria-hidden="true"></span>
+          <select v-model="accent" :aria-label="t('themeColor')">
+            <option v-for="option in accentOptions" :key="option" :value="option">{{ t(option) }}</option>
+          </select>
+          <ChevronDown :size="13" aria-hidden="true" />
+        </div>
+        <button type="button" class="icon-button theme-toggle" :aria-label="t(dark ? 'lightMode' : 'darkMode')" @click="toggleTheme">
+          <Sun v-if="dark" :size="19" aria-hidden="true" /><Moon v-else :size="18" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-layout">
+    <aside class="course-sidebar">
+      <CourseNavigation :lessons="localizedLessons" :current="lesson" :completed-ids="completedIds" />
+    </aside>
+    <dialog id="course-drawer" ref="drawer" class="course-drawer" :aria-label="t('courseNavigation')"
+      @close="restoreDrawerFocus" @click.self="drawer?.close()">
+      <div class="course-drawer-content">
+        <button class="icon-button drawer-close" type="button" :aria-label="t('closeNavigation')" autofocus @click="drawer?.close()">
+          <X :size="20" aria-hidden="true" />
+        </button>
+        <CourseNavigation :lessons="localizedLessons" :current="lesson" :completed-ids="completedIds"
+          @navigate="drawer?.close()" />
+      </div>
+    </dialog>
+
+    <main v-if="lesson" id="main-content" class="lesson-main">
+      <article>
+        <header id="overview" class="lesson-hero">
+          <p class="lesson-category" :lang="lesson.copyLocale">
+            <component :is="lesson.categoryId === 'network' ? Network : Cpu" :size="15" aria-hidden="true" /> {{ lesson.chapter }}
+          </p>
+          <h1 :lang="lesson.copyLocale">{{ lesson.title }}</h1>
+          <p class="lesson-description" :lang="lesson.copyLocale">{{ lesson.description }}</p>
+          <div class="lesson-meta">
+            <span><Clock3 :size="15" aria-hidden="true" /> {{ t('minutes', { count: lesson.minutes }) }}</span>
+            <span class="meta-separator" aria-hidden="true"></span><span>{{ lesson.level === '入门' ? t('beginner') : lesson.level }}</span>
+          </div>
+        </header>
+        <section id="experiment" class="experiment" aria-labelledby="experiment-heading">
+          <h2 id="experiment-heading" class="section-heading"><FlaskConical :size="20" aria-hidden="true" />{{ t('experiment') }}</h2>
+          <TcpHandshakeLab v-if="lesson.id === tcpLesson.id" />
+          <MemoryHierarchyLab v-else-if="lesson.id === memoryLesson.id" :lang="defaultLocale" />
+          <CacheCoherenceLab v-else-if="lesson.id === cacheLesson.id" :lang="defaultLocale" />
+        </section>
+        <div class="lesson-prose" :lang="lesson.markdownLocale" v-html="lesson.html"></div>
+        <section v-if="lesson.reflectionSection && lesson.reflections.length" class="lesson-prose" aria-labelledby="reflection">
+          <h2 id="reflection">{{ lesson.reflectionSection.title }}</h2>
+          <div v-for="(part, index) in lesson.reflections" :key="index" class="reflection-part" :lang="part.locale" v-html="part.html"></div>
+        </section>
+        <section v-if="lesson.quizzes.length" id="quiz" class="quiz-section">
+          <h2>{{ t('quiz') }}</h2>
+          <MiniQuiz v-for="{ id, ...quiz } in lesson.quizzes" :key="id" v-bind="quiz" />
+        </section>
+        <footer class="lesson-footer">
+          <button type="button" class="completion-button" :aria-pressed="complete" @click="toggle(lesson.id)">
+            <Check :size="17" aria-hidden="true" /> {{ t(complete ? 'completed' : 'markComplete') }}
+          </button>
+        </footer>
+      </article>
+    </main>
+    <main v-else id="main-content" class="lesson-main lesson-hero">
+      <h1>{{ t('notFound') }}</h1>
+      <a class="secondary-button mt-5" :href="homeLesson.path">{{ t('backToLesson', { title: homeLesson.title }) }} <ArrowRight :size="16" aria-hidden="true" /></a>
+    </main>
+
+    <aside v-if="lesson" class="contents-sidebar">
+      <nav :aria-label="t('contents')">
+        <h2><List :size="16" aria-hidden="true" /> {{ t('contents') }}</h2>
+        <ul>
+          <li v-for="section in lesson.sections" :key="section.id">
+            <a :href="`#${section.id}`" :lang="section.locale" :aria-current="activeSection === section.id ? 'location' : undefined">{{ section.title }}</a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+  </div>
+</template>

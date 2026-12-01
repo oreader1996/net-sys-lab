@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="用交互式报文时间轴观察 TCP 三次握手，理解序列号、确认号与连接状态的变化。" />
+    <meta name="theme-color" content="#fdfcfe" />
+    <meta property="og:title" content="TCP 三次握手 · NetSys Lab" />
+    <meta property="og:description" content="逐步观察 TCP 怎样建立连接。" />
+    <meta property="og:type" content="article" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>TCP 三次握手 · NetSys Lab</title>
+    <script>
+      try {
+        const theme = localStorage.getItem('netsys-lab:theme');
+        document.documentElement.dataset.theme = theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {
+        document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      try {
+        document.documentElement.dataset.accent = localStorage.getItem('netsys-lab:accent') || 'blue';
+      } catch {
+        document.documentElement.dataset.accent = 'blue';
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

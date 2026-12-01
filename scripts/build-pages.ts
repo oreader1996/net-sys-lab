@@ -1,0 +1,42 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import type { Plugin } from 'vite'
+import { lessons, localizeLesson, tcpLesson } from '../src/curriculum/index'
+import { defaultLocale, localizedPath, localeCodes } from '../src/i18n/locale'
+
+export function buildPages(): Plugin {
+  let outputDirectory: string
+
+  return {
+    name: 'build-lesson-pages',
+    apply: 'build',
+    configResolved(config) {
+      outputDirectory = resolve(config.root, config.build.outDir)
+    },
+    async writeBundle() {
+      const template = await readFile(join(outputDirectory, 'index.html'), 'utf8')
+      const pages = localeCodes.flatMap(locale => {
+        const localized = lessons.map(lesson => ({ locale, ...localizeLesson(lesson, locale) }))
+        if (locale !== defaultLocale) {
+          localized.push({ locale, ...localizeLesson(tcpLesson, locale), path: localizedPath('/', locale) })
+        }
+        return localized
+      })
+      await Promise.all(pages.map(async (page) => {
+        const directory = join(outputDirectory, page.path)
+        await mkdir(directory, { recursive: true })
+        const html = template
+          .replace(/<html lang="[^"]*">/, () => `<html lang="${page.locale}">`)
+          .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(page.title)} · NetSys Lab</title>`)
+          .replace(/(<meta name="description" content=")[^"]*/, (_, prefix: string) => `${prefix}${escapeHtml(page.description)}`)
+          .replace(/(<meta property="og:title" content=")[^"]*/, (_, prefix: string) => `${prefix}${escapeHtml(page.title)} · NetSys Lab`)
+          .replace(/(<meta property="og:description" content=")[^"]*/, (_, prefix: string) => `${prefix}${escapeHtml(page.description)}`)
+        await writeFile(join(directory, 'index.html'), html)
+      }))
+    },
+  }
+}
+
+function escapeHtml(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}

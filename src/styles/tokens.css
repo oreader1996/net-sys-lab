@@ -1,0 +1,101 @@
+:root {
+  color-scheme: light;
+  --background: #fdfcfe;
+  --surface: #fff;
+  --sidebar: #f8f7fb;
+  --canvas: #f8f7fd;
+  --ink: #201d31;
+  --muted: #686279;
+  --faint: #706b7e;
+  --line: #e8e4ef;
+  --accent: #1d4ed8;
+  --accent-strong: #1e40af;
+  --accent-soft: #eaf1ff;
+  --accent-line: #ccddfb;
+  --accent-fill: #1d4ed8;
+  --accent-fill-hover: #1e40af;
+  --accent-brand: var(--accent-fill);
+  --grid-dot: #d6e2f5;
+  --waiting: #8a4e13;
+  --waiting-bg: #fff2dc;
+  --ready: #23634c;
+  --ready-bg: #e2f5ec;
+  --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  --header-height: 65px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #191722;
+  --surface: #201d2c;
+  --sidebar: #1c1928;
+  --canvas: #241f34;
+  --ink: #f4f0ff;
+  --muted: #c0b7d3;
+  --faint: #a99dbd;
+  --line: #383148;
+  --accent: #93bcff;
+  --accent-strong: #bdd6ff;
+  --accent-soft: #233454;
+  --accent-line: #3c537d;
+  --grid-dot: #35496c;
+  --waiting: #ffd199;
+  --waiting-bg: #473222;
+  --ready: #a2e6c9;
+  --ready-bg: #223e35;
+}
+
+:root[data-accent='purple'] {
+  --accent: #6548ce;
+  --accent-strong: #5739bc;
+  --accent-soft: #eee9fc;
+  --accent-line: #ddd2f9;
+  --accent-fill: #6548ce;
+  --accent-fill-hover: #5637bf;
+  --accent-brand: #6950d9;
+  --grid-dot: #ded8ef;
+}
+
+:root[data-theme='dark'][data-accent='purple'] {
+  --accent: #b9a5ff;
+  --accent-strong: #cabcff;
+  --accent-soft: #342851;
+  --accent-line: #51416d;
+  --grid-dot: #3e3653;
+}
+
+:root[data-accent='teal'] {
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --accent-soft: #e5f5f2;
+  --accent-line: #bfe6de;
+  --accent-fill: #0f766e;
+  --accent-fill-hover: #115e59;
+  --grid-dot: #d0e6e1;
+}
+
+:root[data-theme='dark'][data-accent='teal'] {
+  --accent: #6edacb;
+  --accent-strong: #a4f0e6;
+  --accent-soft: #203c3a;
+  --accent-line: #35615b;
+  --grid-dot: #32524e;
+}
+
+:root[data-accent='rose'] {
+  --accent: #be185d;
+  --accent-strong: #9d174d;
+  --accent-soft: #fceaf2;
+  --accent-line: #f4cadd;
+  --accent-fill: #be185d;
+  --accent-fill-hover: #9d174d;
+  --grid-dot: #efd6e2;
+}
+
+:root[data-theme='dark'][data-accent='rose'] {
+  --accent: #f9a6c8;
+  --accent-strong: #ffc6df;
+  --accent-soft: #49283d;
+  --accent-line: #71435d;
+  --grid-dot: #59384f;
+}

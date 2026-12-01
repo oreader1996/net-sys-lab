@@ -1,0 +1,112 @@
+import type { Lesson } from '../types/curriculum'
+import { defaultLocale, localizedPath, type Locale } from '../i18n/locale'
+import { translate, type MessageKey } from '../i18n/messages'
+
+const sharedSectionTitles: Readonly<Partial<Record<string, MessageKey>>> = {
+  overview: 'overview',
+  experiment: 'experiment',
+  quiz: 'quiz',
+  reflection: 'reflection',
+}
+
+export const tcpLesson = {
+  id: 'tcp-handshake' as const,
+  path: '/learn/tcp-handshake/',
+  content: 'network/tcp-handshake',
+  categoryId: 'network',
+  title: 'TCP 三次握手',
+  category: '计算机网络',
+  chapter: '传输层',
+  description: '逐步观察客户端与服务端交换 SYN 和 ACK 报文，理解两个端点如何建立一条可靠的 TCP 连接。',
+  minutes: 8,
+  level: '入门',
+  quizIds: ['tcp-handshake-final-ack'],
+  reflectionIds: [],
+  sections: [
+    { id: 'overview', title: '课程概览' },
+    { id: 'experiment', title: '交互实验' },
+    { id: 'why', title: '为什么需要三次握手？' },
+    { id: 'fields', title: '如何读懂 Seq 和 Ack？' },
+    { id: 'quiz', title: '随堂练习' },
+  ],
+  translations: {
+    en: {
+      title: 'TCP Three-Way Handshake',
+      category: 'Computer Networks',
+      chapter: 'Transport Layer',
+      description: 'Follow the SYN and ACK segments exchanged by a client and server to see how two endpoints establish a reliable TCP connection.',
+      sections: {
+        why: 'Why do we need a three-way handshake?',
+        fields: 'How do you read Seq and Ack?',
+      },
+    },
+  },
+} satisfies Lesson
+
+export const memoryLesson = {
+  id: 'memory-hierarchy' as const,
+  path: '/learn/memory-hierarchy/',
+  content: 'architecture/memory-hierarchy',
+  categoryId: 'architecture',
+  title: '存储器层次结构',
+  category: '计算机组成原理',
+  chapter: '存储系统',
+  description: '从寄存器、CPU 缓存和内存一路看到 SSD 与 HDD，理解计算机如何在访问延迟、容量和成本之间取舍。',
+  minutes: 8,
+  level: '入门',
+  quizIds: ['memory-hierarchy-spatial-locality'],
+  reflectionIds: [],
+  sections: [
+    { id: 'overview', title: '课程概览' },
+    { id: 'experiment', title: '交互实验' },
+    { id: 'hierarchy', title: '从寄存器到硬盘' },
+    { id: 'sram-dram', title: '存储芯片与介质' },
+    { id: 'tradeoffs', title: '如何权衡延迟、容量和成本？' },
+    { id: 'cache-coherence', title: '下一课：缓存一致性' },
+    { id: 'quiz', title: '随堂练习' },
+  ],
+} satisfies Lesson
+
+export const cacheLesson = {
+  id: 'cache-coherence' as const,
+  path: '/learn/cache-coherence/',
+  content: 'architecture/cache-coherence',
+  categoryId: 'architecture',
+  title: '缓存一致性与 MESI',
+  category: '计算机组成原理',
+  chapter: '存储系统',
+  description: '用四核实验观察同一地址的写入顺序，再理解总线嗅探、写失效和 MESI 的状态转换。',
+  minutes: 8,
+  level: '入门',
+  quizIds: [],
+  reflectionIds: ['cache-coherence-msi'],
+  sections: [
+    { id: 'overview', title: '课程概览' },
+    { id: 'experiment', title: '交互实验' },
+    { id: 'cache-coherence', title: '多核缓存一致性' },
+    { id: 'ordering', title: '写传播与写入顺序' },
+    { id: 'snooping', title: '总线嗅探与写失效' },
+    { id: 'mesi', title: 'MESI 的四种状态' },
+    { id: 'reflection', title: '课后思考' },
+  ],
+} satisfies Lesson
+
+export const lessons = [tcpLesson, memoryLesson, cacheLesson] as const
+
+export function localizeLesson(lesson: Lesson, locale: Locale) {
+  const translated = locale === defaultLocale ? undefined : lesson.translations?.[locale]
+  return {
+    ...lesson,
+    title: translated?.title ?? lesson.title,
+    category: translated?.category ?? lesson.category,
+    chapter: translated?.chapter ?? lesson.chapter,
+    description: translated?.description ?? lesson.description,
+    copyLocale: translated ? locale : defaultLocale,
+    path: localizedPath(lesson.path, locale),
+    sections: lesson.sections.map(section => {
+      const key = sharedSectionTitles[section.id]
+      const title = key ? translate(locale, key) : translated?.sections[section.id]
+      return { ...section, title: title ?? section.title, locale: title === undefined ? defaultLocale : locale }
+    }),
+  }
+}

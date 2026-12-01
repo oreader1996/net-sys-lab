@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>多核缓存 · 交互演示</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #0c1421;
+      color: #eff5fc;
+      --muted: #afbed0;
+      --border: #304157;
+      --pink: #ffabcc;
+      --gold: #ffcf90;
+      --accent: #a3eedf;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 850px; margin: 0 auto; padding: clamp(16px, 4vw, 44px); }
+    h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 2.25rem); }
+    p { color: var(--muted); line-height: 1.6; }
+    header p { margin: 8px 0 20px; }
+    .diagram {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: radial-gradient(circle, #2b3b501f 1px, transparent 1px) 0 0 / 13px 13px, #101c2c;
+      padding: clamp(5px, 2vw, 16px);
+    }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { text-anchor: middle; dominant-baseline: central; fill: currentColor; }
+    .node rect { fill: #1b2c40; stroke: #42566d; stroke-width: 1.5; }
+    .core rect { fill: #173b41; stroke: #43817f; }
+    .node.active rect { stroke: currentColor; stroke-width: 3; }
+    .pink { color: var(--pink); }
+    .gold { color: var(--gold); }
+    .wire { fill: none; stroke: #57718b; stroke-width: 2; stroke-dasharray: 4 5; }
+    .route { fill: none; stroke: currentColor; stroke-width: 2.5; opacity: .8; }
+    .token rect { fill: currentColor; }
+    .token text { fill: #0c1421; font-weight: 750; }
+    .observations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .history { border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    h2 { font-size: 1rem; margin: 0 0 9px; }
+    ol { margin: 0; padding-left: 1.35rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    li { margin: 4px 0; min-height: 1.4em; }
+    li span { display: inline-block; border-radius: 5px; padding: 0 5px; background: #1b2c40; font-weight: 650; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #1b2c40;
+      color: inherit;
+      padding: 8px 12px;
+      font: inherit;
+      min-height: 40px;
+    }
+    #play { background: var(--accent); color: #102424; font-weight: 700; }
+    button:disabled { cursor: default; opacity: .5; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    #progress { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+    #description { color: #eff5fc; margin: 12px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>两个核心看到的写入顺序</h1>
+      <p>在这个缺少缓存一致性保证的简化模型中，核心 1 和核心 2 同时修改同一个 iPhone 价格。</p>
+    </header>
+    <div class="diagram">
+      <svg viewBox="0 0 640 290" role="img" aria-labelledby="diagram-title diagram-description" font-size="23">
+        <title id="diagram-title">四个 CPU 核心、各自的缓存和共享主内存</title>
+        <desc id="diagram-description">核心 1 和核心 2 写入价格，核心 3 和核心 4 以不同顺序观察两笔写入。</desc>
+        <path class="wire" d="M80 58v54 M240 58v54 M400 58v54 M560 58v54 M80 162v86 M240 162v86 M400 162v86 M560 162v86 M80 204h480"/>
+        <g id="routes" aria-hidden="true"></g>
+        <g id="cpu1" class="node core"><rect x="12" y="8" width="136" height="50" rx="10"/><text x="80" y="33">核心 1</text></g>
+        <g id="cpu2" class="node core"><rect x="172" y="8" width="136" height="50" rx="10"/><text x="240" y="33">核心 2</text></g>
+        <g id="cpu3" class="node core"><rect x="332" y="8" width="136" height="50" rx="10"/><text x="400" y="33">核心 3</text></g>
+        <g id="cpu4" class="node core"><rect x="492" y="8" width="136" height="50" rx="10"/><text x="560" y="33">核心 4</text></g>
+        <g id="cache1" class="node"><rect x="12" y="112" width="136" height="50" rx="10"/><text x="80" y="137">缓存 1</text></g>
+        <g id="cache2" class="node"><rect x="172" y="112" width="136" height="50" rx="10"/><text x="240" y="137">缓存 2</text></g>
+        <g id="cache3" class="node"><rect x="332" y="112" width="136" height="50" rx="10"/><text x="400" y="137">缓存 3</text></g>
+        <g id="cache4" class="node"><rect x="492" y="112" width="136" height="50" rx="10"/><text x="560" y="137">缓存 4</text></g>
+        <g class="node"><rect x="12" y="248" width="616" height="36" rx="8"/><text x="320" y="266">共享主内存</text></g>
+        <g id="tokens" aria-hidden="true"></g>
+      </svg>
+    </div>
+    <div class="observations" aria-label="读取记录">
+      <section class="history"><h2>核心 3 读取顺序</h2><ol id="history3"></ol></section>
+      <section class="history"><h2>核心 4 读取顺序</h2><ol id="history4"></ol></section>
+    </div>
+    <div class="controls" aria-label="播放控件">
+      <button id="play" type="button">播放</button>
+      <button id="previous" type="button">上一步</button>
+      <button id="next" type="button">下一步</button>
+      <button id="reset" type="button">重置</button>
+      <output id="progress" aria-live="off"></output>
+    </div>
+    <p id="description" role="status"></p>
+  </main>
+  <script>
+    const steps = [
+      { description: '点击播放或下一步，观察每个核心何时读到新价格。', transfers: [] },
+      {
+        description: '核心 1 向自己的缓存写入 6000 元，核心 2 向自己的缓存写入 5000 元。',
+        transfers: [
+          { price: 6000, from: 'cpu1', to: 'cache1', path: 'M80 59V111' },
+          { price: 5000, from: 'cpu2', to: 'cache2', path: 'M240 59V111' },
+        ],
+      },
+      {
+        description: '核心 3 先读到 5000 元，核心 4 先读到 6000 元。',
+        transfers: [
+          { price: 5000, from: 'cache2', to: 'cpu3', path: 'M240 162v30h160V59' },
+          { price: 6000, from: 'cache1', to: 'cpu4', path: 'M80 162v63h480V59' },
+        ],
+      },
+      {
+        description: '第二次读取后，核心 3 的顺序是 5000 → 6000，核心 4 的顺序是 6000 → 5000。',
+        transfers: [
+          { price: 6000, from: 'cache1', to: 'cpu3', path: 'M80 162v30h320V59' },
+          { price: 5000, from: 'cache2', to: 'cpu4', path: 'M240 162v63h320V59' },
+        ],
+      },
+    ];
+
+    const byId = id => document.getElementById(id);
+    const play = byId('play');
+    const previous = byId('previous');
+    const next = byId('next');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const lastStep = steps.length - 1;
+    const travelTime = 1000;
+    const stepTime = 2000;
+    let step = 0;
+    let elapsed = 0;
+    let playing = false;
+    let frame = 0;
+    let lastFrame = null;
+    let movingTokens = [];
+    let landed = false;
+
+    function svgElement(tag, attributes) {
+      const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      return element;
+    }
+
+    function renderStep() {
+      byId('routes').replaceChildren();
+      byId('tokens').replaceChildren();
+      document.querySelectorAll('.node.active').forEach(node => node.classList.remove('active', 'pink', 'gold'));
+      movingTokens = steps[step].transfers.map(transfer => {
+        const color = transfer.price === 6000 ? 'pink' : 'gold';
+        const path = svgElement('path', { d: transfer.path, class: `route ${color}` });
+        byId('routes').append(path);
+        const token = svgElement('g', { class: `token ${color}` });
+        const label = svgElement('text', { y: 0, 'font-size': 23 });
+        label.textContent = transfer.price;
+        token.append(svgElement('rect', { x: -34, y: -16, width: 68, height: 32, rx: 7 }), label);
+        byId('tokens').append(token);
+        byId(transfer.from).classList.add('active', color);
+        return { ...transfer, color, path, token, distance: path.getTotalLength() };
+      });
+      landed = false;
+      renderHistory(step - 1);
+      byId('description').textContent = steps[step].description;
+      updateControls();
+      paint();
+    }
+
+    function renderHistory(throughStep) {
+      for (const core of [3, 4]) {
+        const history = byId(`history${core}`);
+        const readings = steps.slice(0, Math.max(0, throughStep + 1))
+          .flatMap(entry => entry.transfers.filter(transfer => transfer.to === `cpu${core}`));
+        history.replaceChildren(...[0, 1].map(index => {
+          const item = document.createElement('li');
+          const reading = readings[index];
+          if (reading) {
+            const price = document.createElement('span');
+            price.className = reading.price === 6000 ? 'pink' : 'gold';
+            price.textContent = `${reading.price} 元`;
+            item.append(price);
+          } else {
+            item.textContent = '等待读取';
+          }
+          return item;
+        }));
+      }
+    }
+
+    function paint() {
+      const progress = reducedMotion.matches ? 1 : Math.min(elapsed / travelTime, 1);
+      for (const { path, token, distance } of movingTokens) {
+        const point = path.getPointAtLength(distance * progress);
+        token.setAttribute('transform', `translate(${point.x} ${point.y})`);
+      }
+      if (progress === 1 && !landed) {
+        for (const { to, color } of movingTokens) byId(to).classList.add('active', color);
+        renderHistory(step);
+        landed = true;
+      }
+    }
+
+    function updateControls() {
+      play.textContent = playing ? '暂停' : step === lastStep && elapsed >= stepTime ? '重播' : '播放';
+      previous.disabled = step === 0;
+      next.disabled = step === lastStep;
+      byId('progress').textContent = `第 ${step} / ${lastStep} 步`;
+    }
+
+    function stop() {
+      playing = false;
+      cancelAnimationFrame(frame);
+      lastFrame = null;
+      updateControls();
+    }
+
+    function tick(now) {
+      if (lastFrame !== null) elapsed += now - lastFrame;
+      lastFrame = now;
+      paint();
+      if (elapsed >= stepTime) {
+        if (step === lastStep) {
+          stop();
+          return;
+        }
+        step++;
+        elapsed = 0;
+        renderStep();
+      }
+      frame = requestAnimationFrame(tick);
+    }
+
+    function seek(target) {
+      stop();
+      step = target;
+      elapsed = step === 0 ? 0 : stepTime;
+      renderStep();
+    }
+
+    play.addEventListener('click', () => {
+      if (playing) {
+        stop();
+        return;
+      }
+      playing = true;
+      if (step === 0 || elapsed >= stepTime) {
+        step = step === lastStep ? 1 : step + 1;
+        elapsed = 0;
+        renderStep();
+      }
+      updateControls();
+      frame = requestAnimationFrame(tick);
+    });
+    previous.addEventListener('click', () => seek(step - 1));
+    next.addEventListener('click', () => seek(step + 1));
+    byId('reset').addEventListener('click', () => seek(0));
+    reducedMotion.addEventListener('change', paint);
+    renderStep();
+  </script>
+</body>
+</html>
