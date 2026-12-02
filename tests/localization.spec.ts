@@ -43,8 +43,7 @@ test('缺少课程译文时显示中文并保留英文界面和导航路径', as
   await page.goto('/en/learn/tcp-handshake/')
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   expect(fits).toBe(true)
-  await page.getByRole('button', { name: 'Open course navigation' }).click()
-  await page.getByRole('link', { name: '存储器层次结构' }).click()
+  await page.getByRole('navigation', { name: 'Subject navigation' }).getByRole('link', { name: '计算机组成原理' }).click()
   await expect(page).toHaveURL(/\/en\/learn\/memory-hierarchy\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('存储器层次结构')
   await expect(page.getByRole('button', { name: 'Search lessons' })).toBeVisible()
@@ -67,14 +66,21 @@ test('带重复分隔符的课程路径仍可切换到本网站的对应课程',
 test('英文页抬头在窄屏和桌面断点处不遮挡搜索按钮', async ({ page }) => {
   await page.goto('/en/')
   const search = page.getByRole('button', { name: 'Search lessons' })
-  for (const width of [320, 360, 390, 768, 900, 1024, 1440]) {
+  for (const width of [320, 360, 390, 768, 900, 1024, 1199, 1200, 1440]) {
     await page.setViewportSize({ width, height: 800 })
+    const subjects = page.getByRole('navigation', { name: 'Subject navigation' })
+    await expect(subjects.getByRole('link', { name: 'Computer Networks' })).toBeInViewport({ ratio: 1 })
+    await expect(subjects.getByRole('link', { name: '计算机组成原理' })).toBeInViewport({ ratio: 1 })
     const fits = await search.evaluate(button => {
-      const searchStart = button.getBoundingClientRect().left
-      const brandEnd = document.querySelector('.brand')?.getBoundingClientRect().right ?? 0
-      const breadcrumbEnd = document.querySelector('.breadcrumbs strong')?.getBoundingClientRect().right ?? 0
-      return Math.max(brandEnd, breadcrumbEnd) <= searchStart
+      const searchBox = button.getBoundingClientRect()
+      return [...document.querySelectorAll('.brand, .subject-nav a')].every(element => {
+        const box = element.getBoundingClientRect()
+        return box.right <= searchBox.left || box.top >= searchBox.bottom
+      })
     })
     expect(fits, `${width}px`).toBe(true)
+    const headerHeight = await page.getByRole('banner').evaluate(header => header.getBoundingClientRect().height)
+    const scrollPadding = await page.locator('html').evaluate(root => parseFloat(getComputedStyle(root).scrollPaddingTop))
+    expect(scrollPadding, `${width}px`).toBeGreaterThanOrEqual(headerHeight + 12)
   }
 })

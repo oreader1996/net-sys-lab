@@ -30,17 +30,26 @@ test('课程路径挂载 Markdown 正文和互动实验', async ({ page }) => {
   }
 })
 
-test('存储器课程可从课程导航进入并独立记录进度', async ({ page }) => {
+test('顶部切换学科后侧栏只显示该学科课程，并独立记录进度', async ({ page }) => {
   await page.goto('/')
+  const subjects = page.getByRole('navigation', { name: '学科导航' })
   const navigation = page.getByRole('navigation', { name: '课程导航' })
-  await navigation.getByRole('link', { name: '存储器层次结构' }).click()
+  await expect(subjects.getByRole('link', { name: '计算机网络' })).toHaveAttribute('aria-current', 'true')
+  await expect(navigation.getByRole('link')).toHaveText(['TCP 三次握手'])
+  await subjects.getByRole('link', { name: '计算机组成原理' }).click()
   await expect(page).toHaveURL(/\/learn\/memory-hierarchy\/$/)
+  await expect(subjects.getByRole('link', { name: '计算机组成原理' })).toHaveAttribute('aria-current', 'true')
+  await expect(navigation.getByRole('link')).toHaveText(['存储器层次结构', '缓存一致性与 MESI'])
   await expect(navigation.getByRole('link', { name: '存储器层次结构' })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('button', { name: '标记为完成' }).click()
   await page.reload()
   await expect(page.getByRole('button', { name: '已完成课程' })).toBeVisible()
-  await navigation.getByRole('link', { name: 'TCP 三次握手' }).click()
+  const progress = page.getByRole('progressbar', { name: '课程完成进度' })
+  await expect(progress).toHaveAttribute('max', '2')
+  await expect(progress).toHaveAttribute('value', '1')
+  await subjects.getByRole('link', { name: '计算机网络' }).click()
   await expect(page.getByRole('button', { name: '标记为完成' })).toBeVisible()
+  await expect(progress).toHaveAttribute('value', '0')
 })
 
 test('存储器讲义的静态路径支持章节搜索和跳转', async ({ page }) => {
@@ -134,13 +143,21 @@ test('搜索可按 Enter 打开首条结果', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: '课程搜索' })).toBeHidden()
 })
 
-test('手机可从导航抽屉进入存储器课程并阅读对比表', async ({ page }) => {
+test('手机可在顶部切换学科，再从抽屉选择该学科课程', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 900 })
   await page.goto('/')
+  const architecture = page.getByRole('navigation', { name: '学科导航' }).getByRole('link', { name: '计算机组成原理' })
+  await architecture.click()
+  await expect(page.getByRole('table')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   await page.getByRole('button', { name: '打开课程导航' }).click()
-  await page.getByRole('dialog', { name: '课程导航' }).getByRole('link', { name: '存储器层次结构' }).click()
-  const table = page.getByRole('table')
-  await expect(table).toBeVisible()
+  const drawer = page.getByRole('dialog', { name: '课程导航' })
+  await expect(drawer).toHaveAccessibleDescription('计算机组成原理')
+  await expect(drawer.getByRole('link')).toHaveText(['存储器层次结构', '缓存一致性与 MESI'])
+  await drawer.getByRole('link', { name: '缓存一致性与 MESI' }).click()
+  await expect(page).toHaveURL(/\/learn\/cache-coherence\/$/)
+  await expect(drawer).toBeHidden()
+  await expect(architecture).toHaveAttribute('aria-current', 'true')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 

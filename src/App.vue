@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ArrowLeftRight, ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Cpu, FlaskConical, List, Menu, Moon, Network, Sun, X } from '@lucide/vue'
+import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Clock3, Cpu, FlaskConical, List, Menu, Moon, Network, Sun, X } from '@lucide/vue'
 import { cacheLesson, lessons, localizeLesson, memoryLesson, tcpLesson } from '@/curriculum'
 import { useCourseProgress } from '@/curriculum/progress'
 import { useI18n } from '@/composables/useI18n'
@@ -46,6 +46,13 @@ const courseContent = lessons.map((original, index) => {
 })
 const homeLesson = localizeLesson(tcpLesson, locale)
 const lesson = courseContent.find(item => item.path === (pathname === '/' ? homeLesson.path : localizedPath(pathname, locale)))
+const activeCategoryId = lesson?.categoryId ?? homeLesson.categoryId
+const categoryLinks = new Map<string, (typeof localizedLessons)[number]>()
+for (const item of localizedLessons) {
+  if (!categoryLinks.has(item.categoryId)) categoryLinks.set(item.categoryId, item)
+}
+const activeCategory = categoryLinks.get(activeCategoryId)
+const categoryLessons = localizedLessons.filter(item => item.categoryId === activeCategoryId)
 const { dark, toggleTheme, accent, accentOptions } = useTheme()
 const { completedIds, toggle } = useCourseProgress()
 const complete = computed(() => lesson !== undefined && completedIds.value.includes(lesson.id))
@@ -106,10 +113,12 @@ onUnmounted(() => {
           <span class="brand-name">NetSys<span class="brand-suffix"> Lab</span></span>
         </a>
       </div>
-      <nav v-if="lesson" class="breadcrumbs" :aria-label="t('coursePath')">
-        <span :lang="lesson.copyLocale">{{ lesson.category }}</span><ChevronRight :size="13" />
-        <span :lang="lesson.copyLocale">{{ lesson.chapter }}</span>
-        <ChevronRight :size="13" /><strong :lang="lesson.copyLocale">{{ lesson.title }}</strong>
+      <nav class="subject-nav" :aria-label="t('subjectNavigation')">
+        <a v-for="item in categoryLinks.values()" :key="item.categoryId" :href="item.path"
+          :aria-current="activeCategoryId === item.categoryId ? 'true' : undefined" :lang="item.copyLocale">
+          <component :is="item.categoryId === 'network' ? Network : Cpu" :size="18" aria-hidden="true" />
+          {{ item.category }}
+        </a>
       </nav>
       <div class="header-actions">
         <CommandPalette v-if="lesson" :lessons="courseContent" :current-lesson-id="lesson.id" />
@@ -135,15 +144,18 @@ onUnmounted(() => {
 
   <div class="page-layout">
     <aside class="course-sidebar">
-      <CourseNavigation :lessons="localizedLessons" :current="lesson" :completed-ids="completedIds" />
+      <CourseNavigation :lessons="categoryLessons" :current="lesson" :completed-ids="completedIds" />
     </aside>
-    <dialog id="course-drawer" ref="drawer" class="course-drawer" :aria-label="t('courseNavigation')"
+    <dialog id="course-drawer" ref="drawer" class="course-drawer" :aria-label="t('courseNavigation')" aria-describedby="drawer-subject"
       @close="restoreDrawerFocus" @click.self="drawer?.close()">
       <div class="course-drawer-content">
-        <button class="icon-button drawer-close" type="button" :aria-label="t('closeNavigation')" autofocus @click="drawer?.close()">
-          <X :size="20" aria-hidden="true" />
-        </button>
-        <CourseNavigation :lessons="localizedLessons" :current="lesson" :completed-ids="completedIds"
+        <div class="drawer-header">
+          <span id="drawer-subject" :lang="activeCategory?.copyLocale">{{ activeCategory?.category }}</span>
+          <button class="icon-button" type="button" :aria-label="t('closeNavigation')" autofocus @click="drawer?.close()">
+            <X :size="20" aria-hidden="true" />
+          </button>
+        </div>
+        <CourseNavigation :lessons="categoryLessons" :current="lesson" :completed-ids="completedIds"
           @navigate="drawer?.close()" />
       </div>
     </dialog>

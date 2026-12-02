@@ -21,7 +21,8 @@
   --ready: #23634c;
   --ready-bg: #e2f5ec;
   --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
-  --header-height: 65px;
+  --header-row-height: 65px;
+  --header-height: var(--header-row-height);
 }
 
 :root[data-theme='dark'] {
