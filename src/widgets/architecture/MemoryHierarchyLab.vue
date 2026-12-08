@@ -15,13 +15,14 @@ const storageDevices = [{ id: 'ssd', period: '3.3s' }, { id: 'hdd', period: '4.5
 const selected = ref<keyof typeof memoryLayers>('cpu')
 const layer = computed<MemoryLayer>(() => memoryLayers[selected.value])
 const paused = ref(false)
+const visible = ref(false)
 </script>
 
 <template>
-  <LabStage id="hierarchy-lab" heading-id="hierarchy" title="从寄存器到硬盘" @reset="selected = 'cpu'">
+  <LabStage id="hierarchy-lab" heading-id="hierarchy" title="从寄存器到硬盘" @reset="selected = 'cpu'" @visibility="visible = $event">
     <template #canvas>
       <div class="diagram hierarchy-diagram" role="group" aria-label="存储器层级图">
-        <div class="diagram-inner hierarchy-pyramid" :data-paused="paused">
+        <div class="diagram-inner hierarchy-pyramid" :data-paused="paused || !visible">
           <div class="hierarchy-processor" role="group" aria-label="CPU 与主存">
             <button type="button" class="hierarchy-cpu" :aria-pressed="selected === 'cpu'" @click="selected = 'cpu'">
               <Cpu :size="17" aria-hidden="true" />处理器（CPU）

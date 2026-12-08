@@ -52,6 +52,14 @@ const chinese = {
   endpointState: '{endpoint}状态',
   packetDestination: '发往',
   waitingForPacket: '等待发送报文',
+  viewPacketArrival: '查看 {packet} 到达',
+  film: '课前动画',
+  playFilm: '播放动画',
+  pauseFilm: '暂停动画讲解',
+  replayFilm: '重播动画',
+  filmProgress: '动画播放进度',
+  filmTranscript: '查看文字稿',
+  filmAudioError: '配音加载失败，可再次点击播放。',
 } as const
 
 export type MessageKey = keyof typeof chinese
@@ -109,6 +117,14 @@ const catalogs: Localized<Partial<Record<MessageKey, string>>> = {
     endpointState: '{endpoint} state',
     packetDestination: 'to',
     waitingForPacket: 'Waiting to send a segment',
+    viewPacketArrival: 'View {packet} arrival',
+    film: 'Lesson animation',
+    playFilm: 'Play animation',
+    pauseFilm: 'Pause narrated animation',
+    replayFilm: 'Replay animation',
+    filmProgress: 'Animation progress',
+    filmTranscript: 'View transcript',
+    filmAudioError: 'Audio could not load. Select Play to try again.',
   },
 }
 

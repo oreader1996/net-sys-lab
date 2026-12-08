@@ -1,0 +1,56 @@
+{
+  "tcp-handshake": {
+    "zh-CN": {
+      "starts": [
+        0.0,
+        8.403,
+        18.152
+      ],
+      "duration": 31.78
+    },
+    "en": {
+      "starts": [
+        0.0,
+        8.449,
+        18.779
+      ],
+      "duration": 28.54
+    }
+  },
+  "memory-hierarchy": {
+    "zh-CN": {
+      "starts": [
+        0.0,
+        10.539,
+        24.526
+      ],
+      "duration": 38.421
+    },
+    "en": {
+      "starts": [
+        0.0,
+        11.874,
+        24.236
+      ],
+      "duration": 36.667
+    }
+  },
+  "cache-coherence": {
+    "zh-CN": {
+      "starts": [
+        0.0,
+        10.562,
+        21.357
+      ],
+      "duration": 35.181
+    },
+    "en": {
+      "starts": [
+        0.0,
+        10.713,
+        21.972
+      ],
+      "duration": 35.321
+    }
+  }
+}

@@ -14,11 +14,13 @@
 - 修改 Markdown 后检查标题、列表、链接和代码块的渲染。标题、列表和围栏代码块前后留空行，用反引号包裹命令、路径和语法示例。课程正文使用 Markdown 原生语法，渲染器禁用了原始 HTML。
 - 站点所有外链使用 `target="_blank"` 和 `rel="noopener"`，在新标签页打开。课程正文继续使用 Markdown 链接语法，由 `src/content/renderLesson.ts` 统一添加属性。站内链接和锚点在当前标签页打开。
 
-## 交互实验风格
+## 课程页面与交互实验风格
 
-- 以 TCP 握手和存储器层级实验为参照。复用 `src/lab/LabStage.vue` 的标题和重置入口，按图示、控件、讲解的顺序使用 `canvas`、`controls`、`inspection` 插槽。
-- 图示区复用 `.diagram` 和 `.diagram-inner` 的点阵背景、边框和内边距。播放控件沿用 `.timeline-controls` 和 `.play-button`，图下讲解沿用 `.lab-inspection` 和 `.step-description`。需要显示状态或指标时，复用 `.state-inspector` 和 `.state-card`。颜色取自主题变量。
-- 控件随实验内容选择。按步骤演示时可复用 `TimelineBar.vue`，循环动画提供暂停入口并尊重 `prefers-reduced-motion`。正文保留课程知识，必要的操作提示放在对应控件附近，讲解放在实验图下方。
+- 参考 [OhmWork](https://github.com/linjiejim/ohmwork) 的课程阅读布局和动手实验方式，以当前 NetSys Lab 的 TCP 握手、存储器层级和缓存一致性实验为实现范例。
+- 课程页面使用中性色、细边框和清晰的标题层级，正文阅读栏上限为 `680px`。宽屏在右侧显示随滚动高亮的本页目录，窄屏在课程标题下方展开同一份目录。配色取自主题变量，状态和数据同时提供文字标签。
+- 复用 `src/lab/LabStage.vue` 的标题和重置入口，按图示、控件、讲解的顺序使用 `canvas`、`controls`、`inspection` 插槽。实验采用单层面板，以细线分隔各区块。图示区复用 `.diagram` 和 `.diagram-inner` 的点阵背景，讲解和读数分别沿用 `.lab-inspection`、`.step-description`、`.state-inspector` 和 `.state-card`。
+- 让操作直接带动图示和读数更新。分步实验复用 `TimelineBar.vue`，支持播放、单步和拖动。可点选的报文或层级使用有可访问名称的按钮，并支持键盘操作。必要的操作提示放在对应控件旁，原理说明放在图下方或课程正文中。
+- 窄屏且视口高度充足时，实验控件在面板范围内贴近视口底部。动画提供暂停入口，离开视口时暂停，并尊重 `prefers-reduced-motion`。
 
 ## 本地验证
 

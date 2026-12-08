@@ -36,3 +36,15 @@ npm run build
 课程信息位于 `src/curriculum/`，正文位于 `src/content/`。`src/lab/` 提供时间轴、SVG 轨道、报文字段和状态面板。TCP 的状态快照与报文配置位于 `src/widgets/network/`。
 
 随堂练习和课后思考分别存放在 `src/questions/quizzes.ts` 和 `src/questions/reflections.ts`。题库生成脚本可直接导入这两个模块。课程通过 `quizIds` 和 `reflectionIds` 引用题目，跨课程复用时填写同一个题目 ID，并在课程目录中配置对应的 `quiz` 或 `reflection` 章节。
+
+## 课前动画
+
+中英文课前动画共用场景，使用各自的配音和字幕。按课程 ID 在 `src/films/scripts.json` 编写场景和两种语言的字幕。需要调整读音时，可为对应语言填写 `speech`。
+
+更新配音时，在独立 Python 环境安装 `piper-tts==1.9.0`，准备 `ffmpeg`，并将 [中文音色](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium) 和 [英文音色](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium) 的 `.onnx` 与 `.onnx.json` 文件放在同一目录。运行下方命令会更新 `public/films/` 的 MP3 和 `src/films/timing.json`。日常开发和部署直接使用生成好的文件。
+
+```sh
+python scripts/build-films.py /path/to/voice-models
+```
+
+脚本将合成的旁白片段缓存到本地 `.cache/films/`。重建时，朗读内容、音色模型和合成器版本相同的片段会直接复用。修改一句旁白只会重新合成该片段，再重新拼接课程音频和时间表。站点播放使用已生成的 MP3。

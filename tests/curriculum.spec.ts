@@ -242,7 +242,7 @@ test('存储器实验沿用 TCP 实验的图示、播放控件和讲解样式', 
   await page.goto('/learn/tcp-handshake/')
   const tcp = page.getByRole('region', { name: '连接建立过程' })
   const canvasBackground = await tcp.getByRole('img').evaluate(diagram => {
-    const canvas = diagram.parentElement?.parentElement
+    const canvas = diagram.closest('.diagram')
     return canvas ? getComputedStyle(canvas).backgroundImage : ''
   })
   expect(canvasBackground).toContain('radial-gradient')

@@ -12,6 +12,9 @@ import { localizeQuiz } from '@/questions/quizzes'
 import { localizeReflection, reflectionQuestions } from '@/questions/reflections'
 import CommandPalette from '@/components/CommandPalette.vue'
 import CourseNavigation from '@/components/CourseNavigation.vue'
+import LessonContents from '@/components/LessonContents.vue'
+import LessonFilm from '@/components/LessonFilm.vue'
+import { getLessonFilm } from '@/films/lessonFilms'
 import MiniQuiz from '@/components/MiniQuiz.vue'
 import CacheCoherenceLab from '@/widgets/architecture/CacheCoherenceLab.vue'
 import MemoryHierarchyLab from '@/widgets/architecture/MemoryHierarchyLab.vue'
@@ -46,6 +49,7 @@ const courseContent = lessons.map((original, index) => {
 })
 const homeLesson = localizeLesson(tcpLesson, locale)
 const lesson = courseContent.find(item => item.path === (pathname === '/' ? homeLesson.path : localizedPath(pathname, locale)))
+const film = lesson && getLessonFilm(lesson.id, locale)
 const activeCategoryId = lesson?.categoryId ?? homeLesson.categoryId
 const categoryLinks = new Map<string, (typeof localizedLessons)[number]>()
 for (const item of localizedLessons) {
@@ -61,6 +65,9 @@ const drawerTrigger = ref<HTMLButtonElement>()
 const drawerOpen = ref(false)
 const mobile = matchMedia('(max-width: 899px)')
 const activeSection = ref(location.hash.slice(1) || 'overview')
+const inlineContents = ref<HTMLDetailsElement>()
+let sectionElements: HTMLElement[] = []
+let sectionFrame = 0
 
 if (lesson) document.title = `${lesson.title} · NetSys Lab`
 
@@ -73,6 +80,24 @@ function switchLanguage(event: Event) {
 
 function updateActiveSection() {
   activeSection.value = location.hash.slice(1) || 'overview'
+}
+
+function trackReadingPosition() {
+  if (sectionFrame) return
+  sectionFrame = requestAnimationFrame(() => {
+    sectionFrame = 0
+    const guide = (document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0) + 48
+    const current = sectionElements.find(section => section.getBoundingClientRect().top <= guide)
+    activeSection.value = current?.id ?? 'overview'
+  })
+}
+
+function closeContents(sectionId?: string) {
+  if (!inlineContents.value?.open) return
+  inlineContents.value.open = false
+  const destination = sectionId ? document.getElementById(sectionId) : inlineContents.value.querySelector('summary')
+  if (sectionId) destination?.setAttribute('tabindex', '-1')
+  destination?.focus({ preventScroll: true })
 }
 
 function openDrawer() {
@@ -90,11 +115,19 @@ function closeDrawerOnDesktop(event: MediaQueryListEvent) {
 }
 
 onMounted(() => {
+  const sectionIds = new Set(lesson?.sections.map(section => section.id))
+  sectionElements = Array.from(document.querySelectorAll<HTMLElement>('.lesson-main [id]'))
+    .filter(section => sectionIds.has(section.id)).reverse()
   window.addEventListener('hashchange', updateActiveSection)
+  window.addEventListener('scroll', trackReadingPosition, { passive: true })
+  window.addEventListener('resize', trackReadingPosition)
   mobile.addEventListener('change', closeDrawerOnDesktop)
 })
 onUnmounted(() => {
+  cancelAnimationFrame(sectionFrame)
   window.removeEventListener('hashchange', updateActiveSection)
+  window.removeEventListener('scroll', trackReadingPosition)
+  window.removeEventListener('resize', trackReadingPosition)
   mobile.removeEventListener('change', closeDrawerOnDesktop)
 })
 </script>
@@ -110,7 +143,7 @@ onUnmounted(() => {
         </button>
         <a class="brand" :href="localizedPath('/', locale)" aria-label="NetSys Lab">
           <span class="brand-icon"><ArrowLeftRight :size="18" :stroke-width="2.5" aria-hidden="true" /></span>
-          <span class="brand-name">NetSys<span class="brand-suffix"> Lab</span></span>
+          <span class="brand-name">NetSys Lab</span>
         </a>
       </div>
       <nav class="subject-nav" :aria-label="t('subjectNavigation')">
@@ -164,15 +197,20 @@ onUnmounted(() => {
       <article>
         <header id="overview" class="lesson-hero">
           <p class="lesson-category" :lang="lesson.copyLocale">
-            <component :is="lesson.categoryId === 'network' ? Network : Cpu" :size="15" aria-hidden="true" /> {{ lesson.chapter }}
+            <a :href="activeCategory?.path">{{ lesson.category }}</a><span aria-hidden="true">/</span>{{ lesson.chapter }}
           </p>
           <h1 :lang="lesson.copyLocale">{{ lesson.title }}</h1>
           <p class="lesson-description" :lang="lesson.copyLocale">{{ lesson.description }}</p>
           <div class="lesson-meta">
             <span><Clock3 :size="15" aria-hidden="true" /> {{ t('minutes', { count: lesson.minutes }) }}</span>
             <span class="meta-separator" aria-hidden="true"></span><span>{{ lesson.level === '入门' ? t('beginner') : lesson.level }}</span>
+            <details ref="inlineContents" class="inline-contents" @keydown.esc.stop="closeContents()">
+              <summary><List :size="16" aria-hidden="true" />{{ t('contents') }}<ChevronDown :size="13" aria-hidden="true" /></summary>
+              <LessonContents :sections="lesson.sections" :active-section="activeSection" @navigate="closeContents" />
+            </details>
           </div>
         </header>
+        <LessonFilm v-if="film" :film="film" />
         <section id="experiment" class="experiment" aria-labelledby="experiment-heading">
           <h2 id="experiment-heading" class="section-heading"><FlaskConical :size="20" aria-hidden="true" />{{ t('experiment') }}</h2>
           <TcpHandshakeLab v-if="lesson.id === tcpLesson.id" />
@@ -201,14 +239,8 @@ onUnmounted(() => {
     </main>
 
     <aside v-if="lesson" class="contents-sidebar">
-      <nav :aria-label="t('contents')">
-        <h2><List :size="16" aria-hidden="true" /> {{ t('contents') }}</h2>
-        <ul>
-          <li v-for="section in lesson.sections" :key="section.id">
-            <a :href="`#${section.id}`" :lang="section.locale" :aria-current="activeSection === section.id ? 'location' : undefined">{{ section.title }}</a>
-          </li>
-        </ul>
-      </nav>
+      <h2>{{ t('contents') }}</h2>
+      <LessonContents :sections="lesson.sections" :active-section="activeSection" />
     </aside>
   </div>
 </template>

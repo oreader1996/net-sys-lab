@@ -1,5 +1,52 @@
 import { expect, test } from '@playwright/test'
 
+test('手机可从课程标题打开本页目录并跳到正文', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 })
+  await page.goto('/')
+  const contents = page.getByText('本页目录', { exact: true }).filter({ visible: true })
+  await expect(contents).toBeVisible({ timeout: 2500 })
+  await contents.click()
+  const navigation = page.getByRole('navigation', { name: '本页目录' })
+  await navigation.getByRole('link', { name: '随堂练习' }).click()
+  await expect(page).toHaveURL(/#quiz$/)
+  await expect(navigation).toBeHidden()
+})
+
+test('手机查看实验时能在同一屏操作时间轴', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 })
+  await page.goto('/')
+  const diagram = page.getByRole('img', { name: /^TCP 报文时序图/ })
+  await diagram.evaluate(element => {
+    const bottom = element.getBoundingClientRect().bottom + window.scrollY
+    window.scrollTo(0, bottom - window.innerHeight + 10)
+  })
+  await expect(diagram).toBeInViewport()
+  await expect(page.getByRole('slider', { name: '实验进度' })).toBeInViewport({ ratio: 1, timeout: 2500 })
+})
+
+test('实验滚出视口时暂停播放', async ({ page }) => {
+  await page.goto('/')
+  const play = page.getByRole('button', { name: '播放', exact: true })
+  await play.click()
+  await expect(page.getByRole('button', { name: '暂停', exact: true })).toBeVisible()
+  await page.locator('#quiz').evaluate(element => element.scrollIntoView())
+  await expect(play).toBeAttached({ timeout: 2500 })
+})
+
+test('可直接在时序图中选择报文并查看到达后的连接状态', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '查看 SYN + ACK 到达' }).click({ timeout: 2500 })
+  await expect(page.getByTestId('state-client')).toHaveText('ESTABLISHED')
+  await expect(page.getByTestId('state-server')).toHaveText('SYN-RECEIVED')
+})
+
+test('滚动阅读时桌面目录标出当前章节', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#fields').evaluate(element => element.scrollIntoView())
+  await expect(page.getByRole('navigation', { name: '本页目录' }).locator('a[href="#fields"]'))
+    .toHaveAttribute('aria-current', 'location', { timeout: 2500 })
+})
+
 test('课程简介随标题区宽度伸缩', async ({ page }) => {
   await page.goto('/')
   for (const width of [1440, 390]) {

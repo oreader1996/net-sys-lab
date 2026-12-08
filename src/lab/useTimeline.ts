@@ -49,5 +49,9 @@ export function useTimeline(steps: readonly [Step, ...Step[]], { stepDurationMs 
 
   onScopeDispose(pause)
 
-  return { elapsedMs, totalMs, lastIndex, playing, speed, currentIndex, currentStep, subProgress, ended, seek, goTo, togglePlayback }
+  function pauseOutsideViewport(visible: boolean) {
+    if (!visible) pause()
+  }
+
+  return { elapsedMs, totalMs, lastIndex, playing, speed, currentIndex, currentStep, subProgress, ended, seek, goTo, togglePlayback, pauseOutsideViewport }
 }

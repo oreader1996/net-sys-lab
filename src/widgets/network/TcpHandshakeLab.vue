@@ -17,7 +17,7 @@ const { locale } = useI18n()
 const copy = getHandshakeCopy(locale)
 const handshakeSteps = createHandshakeSteps(copy)
 const {
-  elapsedMs, totalMs, lastIndex, playing, speed, currentIndex, currentStep, subProgress, ended, seek, goTo, togglePlayback,
+  elapsedMs, totalMs, lastIndex, playing, speed, currentIndex, currentStep, subProgress, ended, seek, goTo, togglePlayback, pauseOutsideViewport,
 } = useTimeline(handshakeSteps, { stepDurationMs: 1200 })
 const packets = handshakeSteps.flatMap(step => step.packet ? [step.packet] : [])
 const labels = handshakeSteps.map(step => step.packet?.label ?? copy.ready)
@@ -38,7 +38,7 @@ function endpointLabel(id?: string) {
 </script>
 
 <template>
-  <LabStage :title="copy.title" @reset="goTo(0)">
+  <LabStage :title="copy.title" @reset="goTo(0)" @visibility="pauseOutsideViewport">
     <template #canvas>
       <div class="diagram">
         <div class="diagram-inner">
@@ -53,7 +53,7 @@ function endpointLabel(id?: string) {
             </div>
           </div>
           <FlowTrack :label="copy.diagram"
-            :packets="packets" left-node="client" :completed="currentIndex" :progress="subProgress" />
+            :packets="packets" left-node="client" :completed="currentIndex" :progress="subProgress" @select="goTo" />
         </div>
       </div>
     </template>

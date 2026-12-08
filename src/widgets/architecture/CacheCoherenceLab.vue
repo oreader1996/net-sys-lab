@@ -47,7 +47,7 @@ const steps: readonly [CacheStep, ...CacheStep[]] = [
 ]
 
 const labels = steps.map(step => step.title)
-const { elapsedMs, totalMs, lastIndex, playing, speed, currentIndex, currentStep, subProgress, ended, seek, goTo, togglePlayback } =
+const { elapsedMs, totalMs, lastIndex, playing, speed, currentIndex, currentStep, subProgress, ended, seek, goTo, togglePlayback, pauseOutsideViewport } =
   useTimeline(steps, { stepDurationMs: 1650 })
 
 const completed = computed(() => steps.slice(1, currentIndex.value + 1).flatMap(step => step.transfers))
@@ -68,7 +68,7 @@ const observations = computed(() => [3, 4].map(core => ({
 </script>
 
 <template>
-  <LabStage class="cache-stage" title="多核缓存一致性" heading-id="cache-coherence" @reset="goTo(0)">
+  <LabStage class="cache-stage" title="多核缓存一致性" heading-id="cache-coherence" @reset="goTo(0)" @visibility="pauseOutsideViewport">
     <template #canvas>
       <div class="diagram cache-diagram">
         <svg class="diagram-inner flow-track" viewBox="0 0 480 252" role="img" aria-label="四个 CPU 核心、各自的缓存与共享主存">
