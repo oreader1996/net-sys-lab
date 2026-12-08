@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Clock3, Cpu, FlaskConical, List, Menu, Moon, Network, Sun, X } from '@lucide/vue'
-import { cacheLesson, lessons, localizeLesson, memoryLesson, tcpLesson } from '@/curriculum'
+import { cacheLesson, hardDiskLesson, lessons, localizeLesson, memoryLesson, tcpLesson } from '@/curriculum'
+import { abbreviationsPath } from '@/curriculum/abbreviations'
 import { useCourseProgress } from '@/curriculum/progress'
 import { useI18n } from '@/composables/useI18n'
 import { useTheme } from '@/composables/useTheme'
@@ -10,6 +11,7 @@ import { renderLesson } from '@/content/renderLesson'
 import { defaultLocale, localizedPath, localeCodes, locales, resolveLocalePath, type Locale } from '@/i18n/locale'
 import { localizeQuiz } from '@/questions/quizzes'
 import { localizeReflection, reflectionQuestions } from '@/questions/reflections'
+import AbbreviationDirectory from '@/components/AbbreviationDirectory.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import CourseNavigation from '@/components/CourseNavigation.vue'
 import LessonContents from '@/components/LessonContents.vue'
@@ -17,12 +19,14 @@ import LessonFilm from '@/components/LessonFilm.vue'
 import { getLessonFilm } from '@/films/lessonFilms'
 import MiniQuiz from '@/components/MiniQuiz.vue'
 import CacheCoherenceLab from '@/widgets/architecture/CacheCoherenceLab.vue'
+import HardDiskLab from '@/widgets/architecture/HardDiskLab.vue'
 import MemoryHierarchyLab from '@/widgets/architecture/MemoryHierarchyLab.vue'
 import { memoryLayers } from '@/widgets/architecture/memoryHierarchy'
 import TcpHandshakeLab from '@/widgets/network/TcpHandshakeLab.vue'
 
 const { locale, t } = useI18n()
 const { pathname } = resolveLocalePath(location.pathname)
+const abbreviationsActive = pathname === abbreviationsPath
 const localizedLessons = lessons.map(item => localizeLesson(item, locale))
 const lessonLinks = new Map(lessons.map(item => [item.path, localizedPath(item.path, locale)]))
 lessonLinks.set('/', localizedPath('/', locale))
@@ -70,6 +74,7 @@ let sectionElements: HTMLElement[] = []
 let sectionFrame = 0
 
 if (lesson) document.title = `${lesson.title} · NetSys Lab`
+else if (abbreviationsActive) document.title = `${t('abbreviations')} · NetSys Lab`
 
 function switchLanguage(event: Event) {
   const nextLocale = (event.currentTarget as HTMLSelectElement).value as Locale
@@ -133,7 +138,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <a class="skip-link" href="#main-content">{{ t('skipToContent') }}</a>
+  <a class="skip-link" href="#main-content">{{ t(abbreviationsActive ? 'skipToAbbreviations' : 'skipToContent') }}</a>
   <header class="site-header">
     <div class="header-inner">
       <div class="header-brand">
@@ -148,7 +153,7 @@ onUnmounted(() => {
       </div>
       <nav class="subject-nav" :aria-label="t('subjectNavigation')">
         <a v-for="item in categoryLinks.values()" :key="item.categoryId" :href="item.path"
-          :aria-current="activeCategoryId === item.categoryId ? 'true' : undefined" :lang="item.copyLocale">
+          :aria-current="!abbreviationsActive && activeCategoryId === item.categoryId ? 'true' : undefined" :lang="item.copyLocale">
           <component :is="item.categoryId === 'network' ? Network : Cpu" :size="18" aria-hidden="true" />
           {{ item.category }}
         </a>
@@ -177,7 +182,8 @@ onUnmounted(() => {
 
   <div class="page-layout">
     <aside class="course-sidebar">
-      <CourseNavigation :lessons="categoryLessons" :current="lesson" :completed-ids="completedIds" />
+      <CourseNavigation :lessons="categoryLessons" :current="lesson" :completed-ids="completedIds"
+        :abbreviations-active="abbreviationsActive" />
     </aside>
     <dialog id="course-drawer" ref="drawer" class="course-drawer" :aria-label="t('courseNavigation')" aria-describedby="drawer-subject"
       @close="restoreDrawerFocus" @click.self="drawer?.close()">
@@ -189,7 +195,7 @@ onUnmounted(() => {
           </button>
         </div>
         <CourseNavigation :lessons="categoryLessons" :current="lesson" :completed-ids="completedIds"
-          @navigate="drawer?.close()" />
+          :abbreviations-active="abbreviationsActive" @navigate="drawer?.close()" />
       </div>
     </dialog>
 
@@ -216,6 +222,7 @@ onUnmounted(() => {
           <TcpHandshakeLab v-if="lesson.id === tcpLesson.id" />
           <MemoryHierarchyLab v-else-if="lesson.id === memoryLesson.id" :lang="defaultLocale" />
           <CacheCoherenceLab v-else-if="lesson.id === cacheLesson.id" :lang="defaultLocale" />
+          <HardDiskLab v-else-if="lesson.id === hardDiskLesson.id" :lang="defaultLocale" />
         </section>
         <div class="lesson-prose" :lang="lesson.markdownLocale" v-html="lesson.html"></div>
         <section v-if="lesson.reflectionSection && lesson.reflections.length" class="lesson-prose" aria-labelledby="reflection">
@@ -233,6 +240,7 @@ onUnmounted(() => {
         </footer>
       </article>
     </main>
+    <AbbreviationDirectory v-else-if="abbreviationsActive" :lessons="localizedLessons" />
     <main v-else id="main-content" class="lesson-main lesson-hero">
       <h1>{{ t('notFound') }}</h1>
       <a class="secondary-button mt-5" :href="homeLesson.path">{{ t('backToLesson', { title: homeLesson.title }) }} <ArrowRight :size="16" aria-hidden="true" /></a>

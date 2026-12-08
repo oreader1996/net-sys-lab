@@ -18,6 +18,7 @@ export const tcpLesson = {
   category: '计算机网络',
   chapter: '传输层',
   description: '逐步观察客户端与服务端交换 SYN 和 ACK 报文，理解两个端点如何建立一条可靠的 TCP 连接。',
+  tags: { TCP: 'why', SYN: 'why', ACK: 'why' },
   minutes: 8,
   level: '入门',
   quizIds: ['tcp-handshake-final-ack'],
@@ -52,6 +53,7 @@ export const memoryLesson = {
   category: '计算机组成原理',
   chapter: '存储系统',
   description: '从寄存器、CPU 缓存和内存一路看到 SSD 与 HDD，理解计算机如何在访问延迟、容量和成本之间取舍。',
+  tags: { CPU: 'sram-dram', DRAM: 'sram-dram', SRAM: 'sram-dram', SSD: 'sram-dram', HDD: 'sram-dram', RPM: 'sram-dram' },
   minutes: 8,
   level: '入门',
   quizIds: ['memory-hierarchy-spatial-locality'],
@@ -76,6 +78,7 @@ export const cacheLesson = {
   category: '计算机组成原理',
   chapter: '存储系统',
   description: '用四核实验观察同一地址的写入顺序，再理解总线嗅探、写失效和 MESI 的状态转换。',
+  tags: { CPU: 'cache-coherence', MESI: 'mesi' },
   minutes: 8,
   level: '入门',
   quizIds: [],
@@ -91,7 +94,32 @@ export const cacheLesson = {
   ],
 } satisfies Lesson
 
-export const lessons = [tcpLesson, memoryLesson, cacheLesson] as const
+export const hardDiskLesson = {
+  id: 'hard-disk' as const,
+  path: '/learn/hard-disk/',
+  content: 'architecture/hard-disk',
+  categoryId: 'architecture',
+  title: '拆解机械硬盘',
+  category: '计算机组成原理',
+  chapter: '存储系统',
+  description: '跟着磁头找一次数据，再用寻道时间和转速算出机械硬盘每秒能完成多少次随机读取。',
+  tags: { HDD: 'parts', IOPS: 'iops', RPM: 'latency' },
+  minutes: 7,
+  level: '入门',
+  quizIds: [],
+  reflectionIds: [],
+  sections: [
+    { id: 'overview', title: '课程概览' },
+    { id: 'experiment', title: '交互实验' },
+    { id: 'parts', title: '把硬盘拆开看' },
+    { id: 'latency', title: '一次随机读取要等多久？' },
+    { id: 'iops', title: '从毫秒算出 IOPS' },
+    { id: 'sequential', title: '为什么顺序读取更快？' },
+    { id: 'short-stroking', title: '缩短行程能换来多少 IOPS？' },
+  ],
+} satisfies Lesson
+
+export const lessons = [tcpLesson, memoryLesson, cacheLesson, hardDiskLesson] as const
 
 export function localizeLesson(lesson: Lesson, locale: Locale) {
   const translated = locale === defaultLocale ? undefined : lesson.translations?.[locale]

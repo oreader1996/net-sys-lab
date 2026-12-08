@@ -2,7 +2,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import { lessons, localizeLesson, tcpLesson } from '../src/curriculum/index'
+import { abbreviationsPath } from '../src/curriculum/abbreviations'
 import { defaultLocale, localizedPath, localeCodes } from '../src/i18n/locale'
+import { translate } from '../src/i18n/messages'
 
 export function buildPages(): Plugin {
   let outputDirectory: string
@@ -20,7 +22,12 @@ export function buildPages(): Plugin {
         if (locale !== defaultLocale) {
           localized.push({ locale, ...localizeLesson(tcpLesson, locale), path: localizedPath('/', locale) })
         }
-        return localized
+        return [...localized, {
+          locale,
+          path: localizedPath(abbreviationsPath, locale),
+          title: translate(locale, 'abbreviations'),
+          description: translate(locale, 'abbreviationsDescription'),
+        }]
       })
       await Promise.all(pages.map(async (page) => {
         const directory = join(outputDirectory, page.path)
