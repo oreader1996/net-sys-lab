@@ -35,7 +35,7 @@ const courseContent = lessons.map((original, index) => {
   const url = new URL(item.path, location.origin)
   const markdown = getLessonMarkdown(item.content, locale)
   const sections = markdown.locale === locale ? item.sections : original.sections
-  const { html, sectionText } = renderLesson(markdown.text, sections, url, lessonLinks)
+  const { blocks, sectionText } = renderLesson(markdown.text, sections, url, lessonLinks)
   if (item.id === memoryLesson.id) {
     sectionText.set('hierarchy', Object.values(memoryLayers).map(layer => `${layer.title} ${layer.purpose} ${layer.access}`).join(' '))
   }
@@ -49,7 +49,7 @@ const courseContent = lessons.map((original, index) => {
   }
   if (quizzes.length) sectionText.set('quiz', quizzes.map(({ question }) => question).join(' '))
 
-  return { ...item, html, markdownLocale: markdown.locale, sectionText, quizzes, reflectionSection, reflections }
+  return { ...item, blocks, markdownLocale: markdown.locale, sectionText, quizzes, reflectionSection, reflections }
 })
 const homeLesson = localizeLesson(tcpLesson, locale)
 const lesson = courseContent.find(item => item.path === (pathname === '/' ? homeLesson.path : localizedPath(pathname, locale)))
@@ -217,14 +217,19 @@ onUnmounted(() => {
           </div>
         </header>
         <LessonFilm v-if="film" :film="film" />
-        <section id="experiment" class="experiment" aria-labelledby="experiment-heading">
+        <section v-if="lesson.id !== hardDiskLesson.id" id="experiment" class="experiment" aria-labelledby="experiment-heading">
           <h2 id="experiment-heading" class="section-heading"><FlaskConical :size="20" aria-hidden="true" />{{ t('experiment') }}</h2>
           <TcpHandshakeLab v-if="lesson.id === tcpLesson.id" />
           <MemoryHierarchyLab v-else-if="lesson.id === memoryLesson.id" :lang="defaultLocale" />
           <CacheCoherenceLab v-else-if="lesson.id === cacheLesson.id" :lang="defaultLocale" />
-          <HardDiskLab v-else-if="lesson.id === hardDiskLesson.id" :lang="defaultLocale" />
         </section>
-        <div class="lesson-prose" :lang="lesson.markdownLocale" v-html="lesson.html"></div>
+        <template v-for="(block, index) in lesson.blocks" :key="index">
+          <section v-if="block.section" :aria-labelledby="block.section.id" :lang="lesson.markdownLocale">
+            <div class="lesson-prose" v-html="block.html"></div>
+            <HardDiskLab v-if="block.section.widget === 'hard-disk'" class="experiment" :lang="defaultLocale" />
+          </section>
+          <div v-else class="lesson-prose" :lang="lesson.markdownLocale" v-html="block.html"></div>
+        </template>
         <section v-if="lesson.reflectionSection && lesson.reflections.length" class="lesson-prose" aria-labelledby="reflection">
           <h2 id="reflection">{{ lesson.reflectionSection.title }}</h2>
           <div v-for="(part, index) in lesson.reflections" :key="index" class="reflection-part" :lang="part.locale" v-html="part.html"></div>

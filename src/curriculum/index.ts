@@ -110,9 +110,8 @@ export const hardDiskLesson = {
   reflectionIds: [],
   sections: [
     { id: 'overview', title: '课程概览' },
-    { id: 'experiment', title: '交互实验' },
     { id: 'parts', title: '把硬盘拆开看' },
-    { id: 'latency', title: '一次随机读取要等多久？' },
+    { id: 'latency', title: '一次随机读取要等多久？', widget: 'hard-disk' },
     { id: 'iops', title: '从毫秒算出 IOPS' },
     { id: 'sequential', title: '为什么顺序读取更快？' },
     { id: 'short-stroking', title: '缩短行程能换来多少 IOPS？' },

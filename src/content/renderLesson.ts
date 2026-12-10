@@ -23,11 +23,25 @@ export function renderLesson(markdown: string, sections: readonly LessonSection[
   const tokens = renderer.parse(markdown, env)
   const sectionText = new Map<string, string>()
   const bodyText: string[] = []
+  const blocks: { html: string; section?: LessonSection }[] = []
+  let blockStart = 0
+  let blockSection: LessonSection | undefined
   let sectionId: string | undefined
+
+  function finishBlock(end: number) {
+    if (end === blockStart) return
+    const html = renderer.renderer.render(tokens.slice(blockStart, end), renderer.options, env)
+    blocks.push({ html, section: blockSection })
+    blockStart = end
+  }
 
   for (const [index, token] of tokens.entries()) {
     if (token.type === 'heading_open') {
       const section = sections.find(item => item.title === tokens[index + 1]?.content)
+      if (token.level === 0 && token.tag === 'h2' && (blockSection || section?.widget)) {
+        finishBlock(index)
+        blockSection = section?.widget ? section : undefined
+      }
       if (section) {
         sectionId = section.id
         token.attrSet('id', sectionId)
@@ -43,5 +57,6 @@ export function renderLesson(markdown: string, sections: readonly LessonSection[
     }
   }
 
-  return { html: renderer.renderer.render(tokens, renderer.options, env), sectionText, text: bodyText.join(' ') }
+  finishBlock(tokens.length)
+  return { blocks, html: blocks.map(block => block.html).join(''), sectionText, text: bodyText.join(' ') }
 }

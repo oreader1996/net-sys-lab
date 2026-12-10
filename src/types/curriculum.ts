@@ -6,6 +6,7 @@ import type { Abbreviation } from '../curriculum/abbreviations'
 export interface LessonSection {
   id: string
   title: string
+  widget?: 'hard-disk'
 }
 
 export interface Lesson {

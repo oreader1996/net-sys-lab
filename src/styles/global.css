@@ -123,7 +123,21 @@ code, kbd { font-family: var(--mono); }
 .reset-button { display: flex; flex: none; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px; color: var(--muted); font-size: 12px; }
 .diagram { display: grid; min-width: 0; min-height: 220px; place-items: center; padding: 14px 14px 4px; border-block: 1px solid var(--line); background: radial-gradient(circle, var(--grid-dot) 1px, transparent 1.25px) 0 0 / 16px 16px var(--canvas); }
 .diagram-inner { width: 100%; max-width: 476px; }
-.hard-disk-schematic { display: block; width: min(100%, 400px); height: auto; margin-inline: auto; }
+.hard-disk-views { display: flex; width: fit-content; gap: 2px; margin-inline: auto; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+.hard-disk-views button { min-width: 48px; min-height: 30px; padding-inline: 8px; border-radius: 4px; color: var(--muted); font-size: 12px; }
+.hard-disk-views button[aria-pressed='true'] { background: var(--pressed); color: var(--ink); font-weight: 700; }
+.hard-disk-views button:disabled { opacity: .55; }
+.hard-disk-view-status { margin-top: 6px; color: var(--muted); text-align: center; font-size: 12px; }
+.hard-disk-viewport { position: relative; width: min(100%, 400px); aspect-ratio: 320 / 220; margin-inline: auto; }
+.hard-disk-schematic { display: block; width: 100%; height: auto; }
+.diagram.hard-disk-diagram-3d { padding-inline: 0; }
+.hard-disk-diagram-3d .diagram-inner { max-width: none; }
+.hard-disk-diagram-3d .hard-disk-viewport { width: 100%; max-height: 340px; }
+.hard-disk-diagram-3d .hard-disk-schematic { position: absolute; inset: 0; width: min(calc(100% - 28px), 400px); margin: auto; }
+.hard-disk-diagram-3d figcaption { padding-inline: 14px; }
+.hard-disk-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.hard-disk-canvas:focus-visible { outline-offset: -2px; border-radius: 4px; }
+.hard-disk-canvas.is-loading { visibility: hidden; }
 .hard-disk-schematic text { fill: var(--ink); font-size: 12px; }
 .hard-disk-platter { fill: var(--surface); stroke: var(--faint); stroke-width: 2; }
 .hard-disk-track { fill: none; stroke: var(--faint); }
@@ -142,9 +156,6 @@ code, kbd { font-family: var(--mono); }
 .hard-disk-track-label::before { border-top: 1px dashed var(--accent); }
 .hard-disk-sector-label::before { border-top: 5px solid var(--accent); }
 .hard-disk-legend .hard-disk-head-label::before { width: 9px; height: 9px; border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); }
-@media (prefers-reduced-motion: reduce) {
-  .hard-disk-rotor, .hard-disk-arm { transform: rotate(var(--step-rotation)); }
-}
 .diagram-endpoints { display: flex; justify-content: space-between; padding: 0 2%; }
 .endpoint { display: flex; width: 24.5%; flex-direction: column; align-items: center; color: var(--ink); font-size: 12px; }
 .endpoint strong { margin-top: 4px; font-weight: 700; }
