@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 for (const [path, title, lastScene] of [
-  ['/', '课前动画', '连接建立'],
+  ['/learn/tcp-handshake/', '课前动画', '连接建立'],
   ['/learn/memory-hierarchy/', '课前动画', '数据返回'],
   ['/learn/cache-coherence/', '课前动画', '失效后重读'],
-  ['/en/', 'Lesson animation', 'Connection established'],
+  ['/en/learn/tcp-handshake/', 'Lesson animation', 'Connection established'],
   ['/en/learn/memory-hierarchy/', 'Lesson animation', 'Data returns'],
   ['/en/learn/cache-coherence/', 'Lesson animation', 'Read after invalidation'],
 ]) {

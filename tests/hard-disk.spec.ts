@@ -1,5 +1,20 @@
 import { expect, test } from '@playwright/test'
 
+test('硬盘课正文正确显示 Markdown 加粗、列表、公式和表格', async ({ page }) => {
+  await page.goto('/learn/hard-disk/')
+  const prose = page.locator('article .lesson-prose')
+  const parts = prose.getByRole('list')
+  await expect(parts).toHaveCSS('list-style-type', 'disc')
+  await expect(parts.getByRole('listitem').locator('strong')).toHaveText([
+    '盘片（platter）', '磁头（head）', '悬臂（actuator arm）',
+  ])
+  await expect(prose.locator('strong').filter({ hasText: '缩短行程（short stroking）' })).toBeVisible()
+  await expect(prose.locator('strong').filter({ hasText: '读取耗时 ≈ 寻道时间 + 旋转延迟 + 数据传输时间' })).toBeVisible()
+  await expect(prose.locator('pre > code')).toHaveCount(2)
+  await expect(prose.getByRole('table').getByRole('row')).toHaveCount(4)
+  await expect(prose.getByText('**', { exact: false })).toHaveCount(0)
+})
+
 test('硬盘交互图位于「一次随机读取要等多久？」章节，目录不再单列实验', async ({ page }) => {
   await page.goto('/learn/hard-disk/#latency')
   const chapter = page.getByRole('region', { name: '一次随机读取要等多久？', exact: true })

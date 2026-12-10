@@ -1,9 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { lessons, localizeLesson, tcpLesson } from '../src/curriculum/index'
+import { getSubjects, lessons, localizeLesson } from '../src/curriculum/index'
 import { abbreviationsPath } from '../src/curriculum/abbreviations'
-import { defaultLocale, localizedPath, localeCodes } from '../src/i18n/locale'
+import { localizedPath, localeCodes } from '../src/i18n/locale'
 import { translate } from '../src/i18n/messages'
 
 export function buildPages(): Plugin {
@@ -19,10 +19,18 @@ export function buildPages(): Plugin {
       const template = await readFile(join(outputDirectory, 'index.html'), 'utf8')
       const pages = localeCodes.flatMap(locale => {
         const localized = lessons.map(lesson => ({ locale, ...localizeLesson(lesson, locale) }))
-        if (locale !== defaultLocale) {
-          localized.push({ locale, ...localizeLesson(tcpLesson, locale), path: localizedPath('/', locale) })
-        }
-        return [...localized, {
+        const subjects = getSubjects(localized, locale).map(({ path, title }) => ({
+          locale,
+          path,
+          title,
+          description: translate(locale, 'subjectMapDescription', { title }),
+        }))
+        return [...localized, ...subjects, {
+          locale,
+          path: localizedPath('/', locale),
+          title: translate(locale, 'home'),
+          description: translate(locale, 'homeDescription'),
+        }, {
           locale,
           path: localizedPath(abbreviationsPath, locale),
           title: translate(locale, 'abbreviations'),
@@ -38,6 +46,7 @@ export function buildPages(): Plugin {
           .replace(/(<meta name="description" content=")[^"]*/, (_, prefix: string) => `${prefix}${escapeHtml(page.description)}`)
           .replace(/(<meta property="og:title" content=")[^"]*/, (_, prefix: string) => `${prefix}${escapeHtml(page.title)} · NetSys Lab`)
           .replace(/(<meta property="og:description" content=")[^"]*/, (_, prefix: string) => `${prefix}${escapeHtml(page.description)}`)
+          .replace(/(<meta property="og:type" content=")[^"]*/, (_, prefix: string) => `${prefix}${'content' in page ? 'article' : 'website'}`)
         await writeFile(join(directory, 'index.html'), html)
       }))
     },

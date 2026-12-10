@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('手机可从课程标题打开本页目录并跳到正文', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 667 })
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   const contents = page.getByText('本页目录', { exact: true }).filter({ visible: true })
   await expect(contents).toBeVisible({ timeout: 2500 })
   await contents.click()
@@ -14,7 +14,7 @@ test('手机可从课程标题打开本页目录并跳到正文', async ({ page 
 
 test('手机查看实验时能在同一屏操作时间轴', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 500 })
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   const diagram = page.getByRole('img', { name: /^TCP 报文时序图/ })
   await diagram.evaluate(element => {
     const bottom = element.getBoundingClientRect().bottom + window.scrollY
@@ -25,7 +25,7 @@ test('手机查看实验时能在同一屏操作时间轴', async ({ page }) => 
 })
 
 test('实验滚出视口时暂停播放', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   const play = page.getByRole('button', { name: '播放', exact: true })
   await play.click()
   await expect(page.getByRole('button', { name: '暂停', exact: true })).toBeVisible()
@@ -34,21 +34,21 @@ test('实验滚出视口时暂停播放', async ({ page }) => {
 })
 
 test('可直接在时序图中选择报文并查看到达后的连接状态', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   await page.getByRole('button', { name: '查看 SYN + ACK 到达' }).click({ timeout: 2500 })
   await expect(page.getByTestId('state-client')).toHaveText('ESTABLISHED')
   await expect(page.getByTestId('state-server')).toHaveText('SYN-RECEIVED')
 })
 
 test('滚动阅读时桌面目录标出当前章节', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   await page.locator('#fields').evaluate(element => element.scrollIntoView())
   await expect(page.getByRole('navigation', { name: '本页目录' }).locator('a[href="#fields"]'))
     .toHaveAttribute('aria-current', 'location', { timeout: 2500 })
 })
 
 test('课程简介随标题区宽度伸缩', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     const { descriptionWidth, headerWidth } = await page.locator('.lesson-description').evaluate(element => ({
@@ -61,7 +61,7 @@ test('课程简介随标题区宽度伸缩', async ({ page }) => {
 
 test('随堂练习的选项文字与单选圆圈垂直居中', async ({ page }) => {
   for (const { path, option } of [
-    { path: '/', option: '5001' },
+    { path: '/learn/tcp-handshake/', option: '5001' },
     { path: '/learn/memory-hierarchy/', option: '空间局部性' },
   ]) {
     await page.goto(path)
@@ -120,7 +120,7 @@ test('课程正文的行内代码在当前行内垂直居中', async ({ page }) 
 
 test('手机课程导航打开时隔离页面焦点，按 Escape 后恢复焦点', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 900 })
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   const trigger = page.getByRole('button', { name: '打开课程导航' })
   await trigger.focus()
   await page.keyboard.press('Enter')
@@ -138,7 +138,7 @@ test('手机课程导航打开时隔离页面焦点，按 Escape 后恢复焦点
 for (const width of [1440, 1024, 768, 390, 360]) {
   test(`课程与 SVG 实验在 ${width}px 下保持可读`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/')
+    await page.goto('/learn/tcp-handshake/')
     const stage = page.getByRole('region', { name: '连接建立过程' })
     if (width < 900) {
       await page.getByRole('button', { name: '打开课程导航' }).click()

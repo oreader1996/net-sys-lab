@@ -17,14 +17,23 @@ test('切换语言保留当前章节、查询参数和已完成的课程', async
 })
 
 test('英文搜索能从正文匹配术语并跳到对应章节', async ({ page }) => {
-  await page.goto('/en/')
+  await page.goto('/')
+  await page.getByRole('combobox', { name: '语言' }).selectOption('en')
+  await expect(page).toHaveURL(new URL('/en/', page.url()).href)
+  await expect(page.getByRole('main').getByRole('link', { name: 'Computer Networks' })).toHaveAttribute('href', '/en/subjects/network/')
   await page.getByRole('button', { name: 'Search lessons' }).click()
   await page.getByRole('searchbox').fill('application data')
   const section = page.getByRole('dialog', { name: 'Lesson search' }).getByRole('link', { name: /How do you read Seq and Ack/ })
-  await expect(section).toHaveAttribute('href', '#fields')
+  await expect(section).toHaveAttribute('href', '/en/learn/tcp-handshake/#fields')
   await section.click()
-  await expect(page).toHaveURL(/\/en\/#fields$/)
+  await expect(page).toHaveURL(/\/en\/learn\/tcp-handshake\/#fields$/)
   await expect(page.locator('#fields')).toHaveText('How do you read Seq and Ack?')
+})
+
+test('旧首页的课程章节链接仍可打开对应章节', async ({ page }) => {
+  await page.goto('/en/?source=bookmark#fields')
+  await expect(page).toHaveURL(/\/en\/learn\/tcp-handshake\/\?source=bookmark#fields$/)
+  await expect(page.locator(':target')).toBeInViewport()
 })
 
 test('英文 TCP 实验和练习保留协议行为并显示英文讲解', async ({ page }) => {
@@ -44,6 +53,11 @@ test('缺少课程译文时显示中文并保留英文界面和导航路径', as
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
   expect(fits).toBe(true)
   await page.getByRole('navigation', { name: 'Subject navigation' }).getByRole('link', { name: '计算机组成原理' }).click()
+  await expect(page).toHaveURL(/\/en\/subjects\/architecture\/$/)
+  const map = page.getByRole('navigation', { name: 'Course mind map' })
+  await expect(map.getByRole('heading', { level: 1 })).toHaveAttribute('lang', 'zh-CN')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await map.getByRole('link', { name: '存储器层次结构', exact: true }).click()
   await expect(page).toHaveURL(/\/en\/learn\/memory-hierarchy\/$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('存储器层次结构')
   await expect(page.getByRole('button', { name: 'Search lessons' })).toBeVisible()

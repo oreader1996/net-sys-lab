@@ -41,7 +41,7 @@
 
 ## 课程接入
 
-- `src/App.vue` 根据 URL 路径从 `lessons` 选择课程。`/` 与 `/learn/tcp-handshake/` 显示同一课，英文路径以 `/en/` 开头。`src/curriculum/index.ts` 的 `lessons` 列表也用于课程导航和静态页面生成。课程的 `content` 字段指向 `src/content/` 下的正文路径，省略 `.md` 后缀。章节内的交互图通过 `sections` 对应条目的 `widget` 字段接入，`renderLesson.ts` 按 Markdown 二级标题划分内容，`App.vue` 在对应章节中渲染组件。
+- `src/App.vue` 根据 URL 显示站点首页（`/`）、学科思维导图（`/subjects/<学科 ID>/`）或课程（如 `/learn/tcp-handshake/`），英文路径以 `/en/` 开头。`src/curriculum/index.ts` 的 `lessons` 列表也用于首页、学科思维导图、课程导航和静态页面生成。课程的 `content` 字段指向 `src/content/` 下的正文路径，省略 `.md` 后缀。章节内的交互图通过 `sections` 对应条目的 `widget` 字段接入，`renderLesson.ts` 按 Markdown 二级标题划分内容，`App.vue` 在对应章节中渲染组件。
 - `scripts/build-pages.ts` 将构建后的页面模板复制到 `dist/<课程路径>/index.html`，并写入各课的标题和描述元数据。构建产物按域名根路径部署。
 - 各语言 Markdown 的标题文字需与课程里对应语言的 `sections` 标题完全一致。`renderLesson.ts` 按标题文字匹配并设置各语言共用的章节 ID，供目录和搜索结果跳转。译文缺失时回退到中文。
 - 随堂练习和课后思考分别定义在 `src/questions/quizzes.ts` 和 `src/questions/reflections.ts`。课程用 `quizIds` 和 `reflectionIds` 引用稳定题目 ID，复用时引用同一 ID。配置题目时同时维护 `sections` 中对应的 `quiz` 或 `reflection` 入口。思考题的题干和延伸阅读按 Markdown 渲染。

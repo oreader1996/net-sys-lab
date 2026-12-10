@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-开发服务器的首页和 `/learn/tcp-handshake/` 都可打开首课。
+开发服务器的首页列出学科。通过学科思维导图可进入课程和章节，也可以直接打开 `/learn/tcp-handshake/` 等课程路径。
 
 ## 多语言
 

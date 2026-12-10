@@ -127,6 +127,7 @@ export function localizeLesson(lesson: Lesson, locale: Locale) {
     title: translated?.title ?? lesson.title,
     category: translated?.category ?? lesson.category,
     chapter: translated?.chapter ?? lesson.chapter,
+    chapterKey: lesson.chapter,
     description: translated?.description ?? lesson.description,
     copyLocale: translated ? locale : defaultLocale,
     path: localizedPath(lesson.path, locale),
@@ -136,4 +137,35 @@ export function localizeLesson(lesson: Lesson, locale: Locale) {
       return { ...section, title: title ?? section.title, locale: title === undefined ? defaultLocale : locale }
     }),
   }
+}
+
+type LocalizedLesson = ReturnType<typeof localizeLesson>
+
+export function groupByChapter(items: readonly LocalizedLesson[]) {
+  const chapters = new Map<string, LocalizedLesson[]>()
+  for (const item of items) {
+    const chapter = chapters.get(item.chapterKey)
+    if (chapter) chapter.push(item)
+    else chapters.set(item.chapterKey, [item])
+  }
+  return chapters
+}
+
+export function getSubjects(items: readonly LocalizedLesson[], locale: Locale) {
+  const groups = new Map<string, LocalizedLesson[]>()
+  for (const item of items) {
+    const group = groups.get(item.categoryId)
+    if (group) group.push(item)
+    else groups.set(item.categoryId, [item])
+  }
+  return Array.from(groups, ([id, lessons]) => {
+    const label = lessons.find(item => item.copyLocale === locale) ?? lessons[0]!
+    return {
+      id,
+      title: label.category,
+      copyLocale: label.copyLocale,
+      path: localizedPath(`/subjects/${id}/`, locale),
+      lessons,
+    }
+  })
 }

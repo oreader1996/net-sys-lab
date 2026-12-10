@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ArrowLeftRight, ArrowRight, Check, ChevronDown, Clock3, Cpu, FlaskConical, List, Menu, Moon, Network, Sun, X } from '@lucide/vue'
-import { cacheLesson, hardDiskLesson, lessons, localizeLesson, memoryLesson, tcpLesson } from '@/curriculum'
+import { cacheLesson, getSubjects, hardDiskLesson, lessons, localizeLesson, memoryLesson, tcpLesson } from '@/curriculum'
 import { abbreviationsPath } from '@/curriculum/abbreviations'
 import { useCourseProgress } from '@/curriculum/progress'
 import { useI18n } from '@/composables/useI18n'
@@ -18,6 +18,8 @@ import LessonContents from '@/components/LessonContents.vue'
 import LessonFilm from '@/components/LessonFilm.vue'
 import { getLessonFilm } from '@/films/lessonFilms'
 import MiniQuiz from '@/components/MiniQuiz.vue'
+import SiteHome from '@/components/SiteHome.vue'
+import SubjectMap from '@/components/SubjectMap.vue'
 import CacheCoherenceLab from '@/widgets/architecture/CacheCoherenceLab.vue'
 import HardDiskLab from '@/widgets/architecture/HardDiskLab.vue'
 import MemoryHierarchyLab from '@/widgets/architecture/MemoryHierarchyLab.vue'
@@ -26,8 +28,12 @@ import TcpHandshakeLab from '@/widgets/network/TcpHandshakeLab.vue'
 
 const { locale, t } = useI18n()
 const { pathname } = resolveLocalePath(location.pathname)
+const home = pathname === '/'
 const abbreviationsActive = pathname === abbreviationsPath
 const localizedLessons = lessons.map(item => localizeLesson(item, locale))
+const subjects = getSubjects(localizedLessons, locale)
+const pagePath = localizedPath(pathname, locale)
+const subject = subjects.find(item => item.path === pagePath)
 const lessonLinks = new Map(lessons.map(item => [item.path, localizedPath(item.path, locale)]))
 lessonLinks.set('/', localizedPath('/', locale))
 const courseContent = lessons.map((original, index) => {
@@ -51,16 +57,10 @@ const courseContent = lessons.map((original, index) => {
 
   return { ...item, blocks, markdownLocale: markdown.locale, sectionText, quizzes, reflectionSection, reflections }
 })
-const homeLesson = localizeLesson(tcpLesson, locale)
-const lesson = courseContent.find(item => item.path === (pathname === '/' ? homeLesson.path : localizedPath(pathname, locale)))
+const lesson = courseContent.find(item => item.path === pagePath)
 const film = lesson && getLessonFilm(lesson.id, locale)
-const activeCategoryId = lesson?.categoryId ?? homeLesson.categoryId
-const categoryLinks = new Map<string, (typeof localizedLessons)[number]>()
-for (const item of localizedLessons) {
-  if (!categoryLinks.has(item.categoryId)) categoryLinks.set(item.categoryId, item)
-}
-const activeCategory = categoryLinks.get(activeCategoryId)
-const categoryLessons = localizedLessons.filter(item => item.categoryId === activeCategoryId)
+const activeCategory = subject ?? subjects.find(item => item.id === (lesson?.categoryId ?? tcpLesson.categoryId))
+const categoryLessons = activeCategory?.lessons ?? []
 const { dark, toggleTheme, accent, accentOptions } = useTheme()
 const { completedIds, toggle } = useCourseProgress()
 const complete = computed(() => lesson !== undefined && completedIds.value.includes(lesson.id))
@@ -74,6 +74,8 @@ let sectionElements: HTMLElement[] = []
 let sectionFrame = 0
 
 if (lesson) document.title = `${lesson.title} · NetSys Lab`
+else if (home) document.title = `${t('home')} · NetSys Lab`
+else if (subject) document.title = `${subject.title} · NetSys Lab`
 else if (abbreviationsActive) document.title = `${t('abbreviations')} · NetSys Lab`
 
 function switchLanguage(event: Event) {
@@ -138,28 +140,28 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <a class="skip-link" href="#main-content">{{ t(abbreviationsActive ? 'skipToAbbreviations' : 'skipToContent') }}</a>
+  <a class="skip-link" :href="home ? '#home-subjects' : '#main-content'">{{ t(home ? 'skipToSubjects' : subject ? 'skipToSubjectMap' : abbreviationsActive ? 'skipToAbbreviations' : 'skipToContent') }}</a>
   <header class="site-header">
     <div class="header-inner">
       <div class="header-brand">
-        <button ref="drawerTrigger" type="button" class="icon-button menu-toggle" :aria-label="t('openNavigation')"
+        <button v-if="!home" ref="drawerTrigger" type="button" class="icon-button menu-toggle" :aria-label="t('openNavigation')"
           :aria-expanded="drawerOpen" aria-controls="course-drawer" aria-haspopup="dialog" @click="openDrawer">
           <Menu :size="21" aria-hidden="true" />
         </button>
-        <a class="brand" :href="localizedPath('/', locale)" aria-label="NetSys Lab">
+        <a class="brand" :href="localizedPath('/', locale)" aria-label="NetSys Lab" :aria-current="home ? 'page' : undefined">
           <span class="brand-icon"><ArrowLeftRight :size="18" :stroke-width="2.5" aria-hidden="true" /></span>
           <span class="brand-name">NetSys Lab</span>
         </a>
       </div>
       <nav class="subject-nav" :aria-label="t('subjectNavigation')">
-        <a v-for="item in categoryLinks.values()" :key="item.categoryId" :href="item.path"
-          :aria-current="!abbreviationsActive && activeCategoryId === item.categoryId ? 'true' : undefined" :lang="item.copyLocale">
-          <component :is="item.categoryId === 'network' ? Network : Cpu" :size="18" aria-hidden="true" />
-          {{ item.category }}
+        <a v-for="item in subjects" :key="item.id" :href="item.path"
+          :aria-current="subject?.id === item.id ? 'page' : lesson?.categoryId === item.id ? 'true' : undefined" :lang="item.copyLocale">
+          <component :is="item.id === 'network' ? Network : Cpu" :size="18" aria-hidden="true" />
+          {{ item.title }}
         </a>
       </nav>
       <div class="header-actions">
-        <CommandPalette v-if="lesson" :lessons="courseContent" :current-lesson-id="lesson.id" />
+        <CommandPalette v-if="home || lesson || subject" :lessons="courseContent" :current-lesson-id="lesson?.id" />
         <div class="language-picker">
           <select :value="locale" :aria-label="t('language')" @change="switchLanguage">
             <option v-for="code in localeCodes" :key="code" :value="code" :lang="code">{{ locales[code].label }}</option>
@@ -180,7 +182,8 @@ onUnmounted(() => {
     </div>
   </header>
 
-  <div class="page-layout">
+  <SiteHome v-if="home" :subjects="subjects" />
+  <div v-else class="page-layout">
     <aside class="course-sidebar">
       <CourseNavigation :lessons="categoryLessons" :current="lesson" :completed-ids="completedIds"
         :abbreviations-active="abbreviationsActive" />
@@ -189,7 +192,7 @@ onUnmounted(() => {
       @close="restoreDrawerFocus" @click.self="drawer?.close()">
       <div class="course-drawer-content">
         <div class="drawer-header">
-          <span id="drawer-subject" :lang="activeCategory?.copyLocale">{{ activeCategory?.category }}</span>
+          <span id="drawer-subject" :lang="activeCategory?.copyLocale">{{ activeCategory?.title }}</span>
           <button class="icon-button" type="button" :aria-label="t('closeNavigation')" autofocus @click="drawer?.close()">
             <X :size="20" aria-hidden="true" />
           </button>
@@ -245,10 +248,11 @@ onUnmounted(() => {
         </footer>
       </article>
     </main>
+    <SubjectMap v-else-if="subject" :subject="subject" />
     <AbbreviationDirectory v-else-if="abbreviationsActive" :lessons="localizedLessons" />
     <main v-else id="main-content" class="lesson-main lesson-hero">
       <h1>{{ t('notFound') }}</h1>
-      <a class="secondary-button mt-5" :href="homeLesson.path">{{ t('backToLesson', { title: homeLesson.title }) }} <ArrowRight :size="16" aria-hidden="true" /></a>
+      <a class="secondary-button mt-5" :href="localizedPath('/', locale)">{{ t('backToHome') }} <ArrowRight :size="16" aria-hidden="true" /></a>
     </main>
 
     <aside v-if="lesson" class="contents-sidebar">

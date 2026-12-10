@@ -6,7 +6,7 @@ import { useI18n } from '@/composables/useI18n'
 
 const props = defineProps<{
   lessons: readonly (ReturnType<typeof localizeLesson> & { sectionText: ReadonlyMap<string, string> })[]
-  currentLessonId: string
+  currentLessonId?: string
 }>()
 const { t } = useI18n()
 const dialog = ref<HTMLDialogElement>()

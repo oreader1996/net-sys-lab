@@ -1,8 +1,23 @@
 import { expect, test } from '@playwright/test'
 
+test('首页列出学科，可进入思维导图并从站点标志返回', async ({ page }) => {
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('NetSys Lab')
+    await expect(main.getByRole('link', { name: '计算机网络' })).toHaveAttribute('href', '/subjects/network/')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await main.getByRole('link', { name: '计算机组成原理' }).click()
+    await expect(page).toHaveURL(/\/subjects\/architecture\/$/)
+    await page.getByRole('link', { name: 'NetSys Lab' }).click()
+    await expect(page).toHaveURL(new URL('/', page.url()).href)
+  }
+})
+
 test('主题色默认是蓝色，切换深浅模式和刷新后保留所选配色', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
 
   const picker = page.getByRole('combobox', { name: '主题色' })
   const completion = page.getByRole('button', { name: '标记为完成' })
@@ -30,17 +45,21 @@ test('课程路径挂载 Markdown 正文和互动实验', async ({ page }) => {
   }
 })
 
-test('顶部切换学科后侧栏只显示该学科课程，并独立记录进度', async ({ page }) => {
-  await page.goto('/')
+test('学科首页的思维导图可打开课程和章节，侧栏按学科显示课程与进度', async ({ page }) => {
+  await page.goto('/learn/tcp-handshake/')
   const subjects = page.getByRole('navigation', { name: '学科导航' })
   const navigation = page.getByRole('navigation', { name: '课程导航' })
   const lessonLinks = navigation.locator('a[href^="/learn/"]')
   await expect(subjects.getByRole('link', { name: '计算机网络' })).toHaveAttribute('aria-current', 'true')
   await expect(lessonLinks).toHaveText(['TCP 三次握手'])
   await subjects.getByRole('link', { name: '计算机组成原理' }).click()
-  await expect(page).toHaveURL(/\/learn\/memory-hierarchy\/$/)
-  await expect(subjects.getByRole('link', { name: '计算机组成原理' })).toHaveAttribute('aria-current', 'true')
+  await expect(page).toHaveURL(/\/subjects\/architecture\/$/)
+  await expect(subjects.getByRole('link', { name: '计算机组成原理' })).toHaveAttribute('aria-current', 'page')
   await expect(lessonLinks).toHaveText(['存储器层次结构', '缓存一致性与 MESI', '拆解机械硬盘'])
+  const map = page.getByRole('navigation', { name: '课程思维导图' })
+  await expect(map.getByRole('heading', { level: 2 })).toHaveText('存储系统')
+  await map.getByRole('link', { name: '存储器层次结构', exact: true }).click()
+  await expect(page).toHaveURL(/\/learn\/memory-hierarchy\/$/)
   await expect(navigation.getByRole('link', { name: '存储器层次结构' })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('button', { name: '标记为完成' }).click()
   await page.reload()
@@ -49,8 +68,15 @@ test('顶部切换学科后侧栏只显示该学科课程，并独立记录进�
   await expect(progress).toHaveAttribute('max', '3')
   await expect(progress).toHaveAttribute('value', '1')
   await subjects.getByRole('link', { name: '计算机网络' }).click()
-  await expect(page.getByRole('button', { name: '标记为完成' })).toBeVisible()
+  await expect(page).toHaveURL(/\/subjects\/network\/$/)
+  await expect(map.getByRole('heading', { level: 2 })).toHaveText('传输层')
   await expect(progress).toHaveAttribute('value', '0')
+  const section = map.getByRole('link', { name: '如何读懂 Seq 和 Ack？' })
+  await section.focus()
+  await section.press('Enter')
+  await expect(page).toHaveURL(/\/learn\/tcp-handshake\/#fields$/)
+  await expect(page.locator(':target')).toBeInViewport()
+  await expect(page.getByRole('button', { name: '标记为完成' })).toBeVisible()
 })
 
 test('存储器讲义的静态路径支持章节搜索和跳转', async ({ page }) => {
@@ -149,7 +175,7 @@ test('手机可在顶部切换学科，再从抽屉选择该学科课程', async
   await page.goto('/')
   const architecture = page.getByRole('navigation', { name: '学科导航' }).getByRole('link', { name: '计算机组成原理' })
   await architecture.click()
-  await expect(page.getByRole('table')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: '课程思维导图' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   await page.getByRole('button', { name: '打开课程导航' }).click()
   const drawer = page.getByRole('dialog', { name: '课程导航' })
@@ -272,7 +298,7 @@ test('存储器课程展示层级金字塔实验，并链接到缓存一致性�
 })
 
 test('单步和拖动同步更新报文与两端状态', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   const client = page.getByTestId('state-client')
   const server = page.getByTestId('state-server')
   await expect(client).toHaveText('CLOSED')
@@ -311,7 +337,7 @@ test('单步和拖动同步更新报文与两端状态', async ({ page }) => {
 
 test('倍速播放可暂停、回放并重置', async ({ page }) => {
   await page.clock.install()
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   const server = page.getByTestId('state-server')
   await page.getByRole('combobox', { name: '播放倍速' }).selectOption('2')
   await page.getByRole('button', { name: '播放', exact: true }).click()
@@ -333,7 +359,7 @@ test('倍速播放可暂停、回放并重置', async ({ page }) => {
 test('首个 SYN 在途时客户端已发送，服务端仍在监听', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   await page.getByRole('button', { name: '播放', exact: true }).click()
   await page.clock.runFor(300)
   await expect(page.getByTestId('state-client')).toHaveText('SYN-SENT')
@@ -345,7 +371,7 @@ test('首个 SYN 在途时客户端已发送，服务端仍在监听', async ({ 
 })
 
 test('完成进度与主题在刷新后保留', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/learn/tcp-handshake/')
   await page.getByRole('button', { name: '标记为完成' }).click()
   await page.getByRole('button', { name: '切换至深色模式' }).click()
   await page.reload()

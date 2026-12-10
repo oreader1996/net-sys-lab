@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { ArrowRight, BookOpen, Check } from '@lucide/vue'
 import { useI18n } from '@/composables/useI18n'
-import type { localizeLesson } from '@/curriculum'
+import { groupByChapter, type localizeLesson } from '@/curriculum'
 import { abbreviationsPath } from '@/curriculum/abbreviations'
 import { localizedPath } from '@/i18n/locale'
 
@@ -12,15 +12,7 @@ const props = defineProps<{ lessons: readonly Lesson[]; current?: Lesson; comple
 defineEmits<{ navigate: [] }>()
 const { locale, t } = useI18n()
 
-const chapters = computed(() => {
-  const groups = new Map<string, Lesson[]>()
-  for (const lesson of props.lessons) {
-    const items = groups.get(lesson.chapter) ?? []
-    items.push(lesson)
-    groups.set(lesson.chapter, items)
-  }
-  return groups
-})
+const chapters = computed(() => groupByChapter(props.lessons))
 const completedCount = computed(() => props.lessons.filter(lesson => props.completedIds.includes(lesson.id)).length)
 </script>
 
@@ -28,8 +20,8 @@ const completedCount = computed(() => props.lessons.filter(lesson => props.compl
   <div class="course-nav-body">
     <nav :aria-label="t('courseNavigation')">
       <h2 class="sidebar-heading"><BookOpen :size="16" aria-hidden="true" />{{ t('courseList') }}</h2>
-      <div v-for="[chapter, items] in chapters" :key="chapter">
-        <h3 class="sidebar-chapter" :lang="items[0]?.copyLocale">{{ chapter }}</h3>
+      <div v-for="[key, items] in chapters" :key="key">
+        <h3 class="sidebar-chapter" :lang="items[0]?.copyLocale">{{ items[0]?.chapter }}</h3>
         <a v-for="item in items" :key="item.id" :href="item.path" class="lesson-link"
           :aria-current="current?.id === item.id ? 'page' : undefined" @click="$emit('navigate')">
           <span class="lesson-indicator"><Check v-if="completedIds.includes(item.id)" :size="13" aria-hidden="true" /></span>
